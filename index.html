@@ -1088,12 +1088,14 @@
             openWhatsAppLink('', msg);
         }
 
-  function openWhatsAppLink(rawPhone, textMessage) {
-            copyToClipboard(
-                textMessage,
-                'Mensaje copiado. Ve a tu pestaña de WhatsApp y pégalo.'
-            );
-        }
+ function openWhatsAppLink(rawPhone, textMessage) {
+    const cleanPhone = cleanVenezuelanPhone(rawPhone);
+    const encodedText = encodeURIComponent(textMessage);
+    const waUrl = cleanPhone
+        ? `https://wa.me/${cleanPhone}?text=${encodedText}`
+        : `https://wa.me/?text=${encodedText}`;
+    window.open(waUrl, '_blank');
+}
 
         async function copyToClipboard(text, successMsg = '¡Mensaje copiado! Listo para pegar en WhatsApp.') {
             if (navigator.clipboard && window.isSecureContext) {
