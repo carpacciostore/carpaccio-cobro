@@ -3,17 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Carpaccio Cobro — Pago Móvil</title>
+  <title>Carpaccio Store — Pago Móvil</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --card-2: #0f172a;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #22c55e;
-      --wa: #25d366;
-      --border: #334155;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --dark-btn: #1e2022;
+      --dark-btn-text: #ffffff;
+      --ok-bg: #dcfce7;
+      --ok-text: #15803d;
+      --wa: #16a34a;
     }
 
     * {
@@ -26,58 +28,160 @@
       min-height: 100vh;
       background: var(--bg);
       color: var(--text);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
+      padding: 20px 16px 36px;
     }
 
-    .container {
+    .page-wrap {
       width: 100%;
-      max-width: 460px;
-      background: var(--card);
-      border: 1px solid var(--border);
+      max-width: 540px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--line);
       border-radius: 18px;
-      padding: 22px;
-      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+      padding: 24px 20px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
     }
 
     h1 {
       margin: 0 0 6px;
-      font-size: 1.35rem;
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
     }
 
     .subtitle {
-      margin: 0 0 18px;
+      margin: 0 0 20px;
       color: var(--muted);
-      font-size: 0.92rem;
+      font-size: 0.95rem;
+      line-height: 1.4;
     }
 
+    .fila-dato {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 2px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .fila-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .fila-label {
+      font-size: 0.9rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .fila-valor {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .btn-copiar {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-copiar:hover {
+      background: #f1f5f9;
+    }
+
+    .btn-copiar.copiado {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+    }
+
+    .acciones-secundarias {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .btn-copiar-todos {
+      background: #f1f5f9;
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-copiar-todos:hover {
+      background: #e2e8f0;
+    }
+
+    .btn-principal {
+      width: 100%;
+      margin-top: 22px;
+      background: var(--dark-btn);
+      color: var(--dark-btn-text);
+      border: none;
+      border-radius: 999px;
+      padding: 15px 20px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s ease, transform 0.08s ease;
+    }
+
+    .btn-principal:hover {
+      opacity: 0.94;
+    }
+
+    .btn-principal:active {
+      transform: scale(0.99);
+    }
+
+    /* Estilos de la calculadora de cobro */
     label {
       display: block;
       font-size: 0.88rem;
-      color: var(--muted);
+      font-weight: 600;
+      color: var(--text);
       margin-bottom: 6px;
-      margin-top: 12px;
+      margin-top: 14px;
     }
 
     input, textarea {
       width: 100%;
-      background: var(--card-2);
+      background: var(--bg);
       color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
       padding: 12px 14px;
       font-size: 1rem;
       outline: none;
     }
 
     input:focus, textarea:focus {
-      border-color: var(--accent);
+      border-color: var(--text);
+      background: var(--surface);
     }
 
     textarea {
-      min-height: 140px;
+      min-height: 150px;
       resize: vertical;
       font-size: 0.9rem;
       line-height: 1.45;
@@ -90,116 +194,41 @@
       margin-top: 16px;
     }
 
-    button {
-      border: none;
-      border-radius: 12px;
-      padding: 13px 14px;
-      font-size: 0.95rem;
-      font-weight: 700;
-      cursor: pointer;
-      color: #052e16;
-      background: var(--accent);
-      transition: transform 0.08s ease, opacity 0.15s ease, background-color 0.15s ease;
-    }
-
-    button:active {
-      transform: scale(0.98);
-    }
-
-    .btn-wa {
-      background: var(--wa);
-      color: #052e16;
-    }
-
-    .btn-secondary {
-      background: #334155;
+    .btn-calc-sec {
+      background: #f1f5f9;
       color: var(--text);
-    }
-
-    .btn-full {
-      width: 100%;
-      margin-top: 14px;
-    }
-
-    .box {
-      margin-top: 16px;
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
-    }
-
-    .monto-header {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 0 14px;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.15);
-      margin-bottom: 6px;
-    }
-
-    .monto-destacado {
-      font-size: 1.65rem;
-      font-weight: 800;
-      color: #4ade80;
-      text-align: center;
-      margin: 0;
-    }
-
-    .dato {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 0;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 12px 14px;
       font-size: 0.95rem;
-    }
-
-    .dato:last-child {
-      border-bottom: none;
-    }
-
-    .dato-label {
-      color: var(--muted);
-      font-size: 0.9rem;
-    }
-
-    .dato-right {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .dato-valor {
-      font-weight: 700;
-      text-align: right;
-      word-break: break-word;
-    }
-
-    .btn-copy-mini {
-      background: #1e293b;
-      color: #e2e8f0;
-      border: 1px solid #334155;
-      border-radius: 8px;
-      padding: 6px 10px;
-      font-size: 0.78rem;
       font-weight: 600;
-      white-space: nowrap;
+      cursor: pointer;
     }
 
-    .btn-copy-mini.copiado {
-      background: rgba(34, 197, 94, 0.18);
-      border-color: #22c55e;
-      color: #4ade80;
+    .btn-calc-wa {
+      background: var(--wa);
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
     }
 
-    .toast {
-      margin-top: 10px;
+    .estado-msg {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--ok-text);
+      min-height: 20px;
+    }
+
+    .toast-centro {
+      margin-top: 12px;
       text-align: center;
       font-size: 0.88rem;
-      color: #4ade80;
+      font-weight: 600;
+      color: var(--ok-text);
       min-height: 20px;
     }
 
@@ -209,52 +238,57 @@
   </style>
 </head>
 <body>
-  <div class="container">
+  <div class="page-wrap">
     <!-- VISTA DEL CLIENTE (?vista=cliente) -->
     <div id="vista-cliente" class="hidden">
-      <h1>Datos de Pago Móvil</h1>
-      <p class="subtitle">Carpaccio Store</p>
+      <h1>Paga a Carpaccio Store</h1>
+      <p class="subtitle">Copia cada dato en tu banco y realiza tu Pago Móvil.</p>
 
-      <div class="box">
-        <div class="monto-header">
-          <div class="monto-destacado" id="cliente-monto">Bs. 0</div>
-          <button type="button" class="btn-copy-mini" onclick="copiarCampoIndividual(this, 'monto')">Copiar monto</button>
+      <div class="fila-dato">
+        <div class="fila-info">
+          <span class="fila-label">Destino</span>
+          <span class="fila-valor" id="cliente-banco">Mercantil</span>
         </div>
+        <button type="button" class="btn-copiar" onclick="copiarUno(this, 'banco')">Copiar</button>
+      </div>
 
-        <div class="dato">
-          <span class="dato-label">Banco</span>
-          <div class="dato-right">
-            <span class="dato-valor" id="cliente-banco"></span>
-            <button type="button" class="btn-copy-mini" onclick="copiarCampoIndividual(this, 'banco')">Copiar</button>
-          </div>
+      <div class="fila-dato">
+        <div class="fila-info">
+          <span class="fila-label">Cédula</span>
+          <span class="fila-valor" id="cliente-cedula">13872769</span>
         </div>
+        <button type="button" class="btn-copiar" onclick="copiarUno(this, 'cedula')">Copiar</button>
+      </div>
 
-        <div class="dato">
-          <span class="dato-label">Cédula / RIF</span>
-          <div class="dato-right">
-            <span class="dato-valor" id="cliente-cedula"></span>
-            <button type="button" class="btn-copy-mini" onclick="copiarCampoIndividual(this, 'cedula')">Copiar</button>
-          </div>
+      <div class="fila-dato">
+        <div class="fila-info">
+          <span class="fila-label">Teléfono</span>
+          <span class="fila-valor" id="cliente-telefono">04265204892</span>
         </div>
+        <button type="button" class="btn-copiar" onclick="copiarUno(this, 'telefono')">Copiar</button>
+      </div>
 
-        <div class="dato">
-          <span class="dato-label">Teléfono</span>
-          <div class="dato-right">
-            <span class="dato-valor" id="cliente-telefono"></span>
-            <button type="button" class="btn-copy-mini" onclick="copiarCampoIndividual(this, 'telefono')">Copiar</button>
-          </div>
+      <div class="fila-dato">
+        <div class="fila-info">
+          <span class="fila-label">Monto</span>
+          <span class="fila-valor" id="cliente-monto">Bs. 0</span>
         </div>
+        <button type="button" class="btn-copiar" onclick="copiarUno(this, 'monto')">Copiar</button>
+      </div>
 
-        <div class="dato" id="cliente-ref-row">
-          <span class="dato-label">Referencia / Pedido</span>
-          <div class="dato-right">
-            <span class="dato-valor" id="cliente-ref"></span>
-          </div>
+      <div class="fila-dato hidden" id="cliente-ref-row">
+        <div class="fila-info">
+          <span class="fila-label">Detalle / Referencia</span>
+          <span class="fila-valor" id="cliente-ref"></span>
         </div>
       </div>
 
-      <button type="button" class="btn-full" onclick="copiarDatosCliente()">Copiar datos para pagar</button>
-      <div class="toast" id="toast-cliente"></div>
+      <div class="acciones-secundarias">
+        <button type="button" class="btn-copiar-todos" onclick="copiarTodosCliente()">Copiar todos</button>
+        <span class="estado-msg" id="estado-cliente"></span>
+      </div>
+
+      <button type="button" class="btn-principal" onclick="accionYaPague()">Ya pagué</button>
     </div>
 
     <!-- VISTA DE COBRO / CALCULADORA -->
@@ -290,11 +324,11 @@
       <textarea id="mensaje-whatsapp"></textarea>
 
       <div class="btn-row">
-        <button type="button" class="btn-secondary" onclick="copiarEnlace()">Copiar enlace</button>
-        <button type="button" class="btn-wa" onclick="enviarWhatsApp()">WhatsApp Enlace</button>
+        <button type="button" class="btn-calc-sec" onclick="copiarEnlace()">Copiar enlace</button>
+        <button type="button" class="btn-calc-wa" onclick="enviarWhatsApp()">WhatsApp Enlace</button>
       </div>
 
-      <div class="toast" id="toast-cobro"></div>
+      <div class="toast-centro" id="toast-cobro"></div>
     </div>
   </div>
 
@@ -303,6 +337,7 @@
       banco: "Mercantil",
       cedula: "13872769",
       telefono: "04265204892",
+      whatsappComercio: "584265204892",
       clientViewBaseUrl: "https://rodolfo01mar.github.io/carpaccio-cobro/"
     };
 
@@ -365,15 +400,7 @@
       document.getElementById("mensaje-whatsapp").value = texto;
     }
 
-    function mostrarToast(id, msg) {
-      const el = document.getElementById(id);
-      el.textContent = msg;
-      setTimeout(() => {
-        if (el.textContent === msg) el.textContent = "";
-      }, 3000);
-    }
-
-    async function escribirEnPortapapeles(texto) {
+    async function escribirPortapapeles(texto) {
       try {
         await navigator.clipboard.writeText(texto);
       } catch {
@@ -386,35 +413,68 @@
       }
     }
 
-    async function copiarTexto(texto, toastId, mensajeExito) {
-      await escribirEnPortapapeles(texto);
-      mostrarToast(toastId, mensajeExito);
+    function mostrarEstadoCliente(msg) {
+      const el = document.getElementById("estado-cliente");
+      el.textContent = msg;
+      setTimeout(() => {
+        if (el.textContent === msg) el.textContent = "";
+      }, 2500);
     }
 
-    async function copiarCampoIndividual(boton, campo) {
-      const valores = {
-        monto: montoNumericoCliente,
+    async function copiarUno(boton, campo) {
+      const mapa = {
         banco: PAGO_MOVIL_CONFIG.banco,
         cedula: PAGO_MOVIL_CONFIG.cedula,
-        telefono: PAGO_MOVIL_CONFIG.telefono
+        telefono: PAGO_MOVIL_CONFIG.telefono,
+        monto: montoNumericoCliente
       };
 
-      const valorACopiar = valores[campo] || "";
-      await escribirEnPortapapeles(valorACopiar);
+      const valor = mapa[campo] || "";
+      await escribirPortapapeles(valor);
 
-      const textoOriginal = boton.textContent;
-      boton.textContent = "¡Copiado!";
+      const original = boton.textContent;
+      boton.textContent = "Copiado";
       boton.classList.add("copiado");
+      mostrarEstadoCliente(`Se copió ${campo === "monto" ? "el monto" : campo}`);
 
       setTimeout(() => {
-        boton.textContent = textoOriginal;
+        boton.textContent = original;
         boton.classList.remove("copiado");
-      }, 1800);
+      }, 1600);
+    }
+
+    async function copiarTodosCliente() {
+      const ref = document.getElementById("cliente-ref").textContent;
+      let texto =
+        `Destino: ${PAGO_MOVIL_CONFIG.banco}\n` +
+        `Cédula: ${PAGO_MOVIL_CONFIG.cedula}\n` +
+        `Teléfono: ${PAGO_MOVIL_CONFIG.telefono}\n` +
+        `Monto: Bs. ${montoNumericoCliente}`;
+      if (ref && !document.getElementById("cliente-ref-row").classList.contains("hidden")) {
+        texto += `\nDetalle: ${ref}`;
+      }
+      await escribirPortapapeles(texto);
+      mostrarEstadoCliente("Todos los datos copiados");
+    }
+
+    function accionYaPague() {
+      const ref = document.getElementById("cliente-ref").textContent;
+      let aviso = `Hola Carpaccio Store, realicé el Pago Móvil por Bs. ${montoNumericoCliente}.`;
+      if (ref && !document.getElementById("cliente-ref-row").classList.contains("hidden")) {
+        aviso += ` Detalle: ${ref}.`;
+      }
+      const url = `https://wa.me/${PAGO_MOVIL_CONFIG.whatsappComercio}?text=${encodeURIComponent(aviso)}`;
+      window.open(url, "_blank", "noopener,noreferrer");
     }
 
     function copiarEnlace() {
       const enlace = construirEnlaceCliente();
-      copiarTexto(enlace, "toast-cobro", "Enlace copiado");
+      escribirPortapapeles(enlace);
+      const el = document.getElementById("toast-cobro");
+      el.textContent = "Enlace copiado";
+      setTimeout(() => {
+        if (el.textContent === "Enlace copiado") el.textContent = "";
+      }, 2500);
     }
 
     function normalizarTelefonoWhatsApp(tel) {
@@ -450,30 +510,15 @@
       document.getElementById("vista-cobro").classList.add("hidden");
       document.getElementById("vista-cliente").classList.remove("hidden");
 
-      document.getElementById("cliente-monto").textContent = `Bs. ${montoFormateado}`;
       document.getElementById("cliente-banco").textContent = PAGO_MOVIL_CONFIG.banco;
       document.getElementById("cliente-cedula").textContent = PAGO_MOVIL_CONFIG.cedula;
       document.getElementById("cliente-telefono").textContent = PAGO_MOVIL_CONFIG.telefono;
+      document.getElementById("cliente-monto").textContent = `Bs. ${montoFormateado}`;
 
       if (ref) {
         document.getElementById("cliente-ref").textContent = ref;
-      } else {
-        document.getElementById("cliente-ref-row").classList.add("hidden");
+        document.getElementById("cliente-ref-row").classList.remove("hidden");
       }
-    }
-
-    function copiarDatosCliente() {
-      const monto = document.getElementById("cliente-monto").textContent;
-      const ref = document.getElementById("cliente-ref").textContent;
-      let texto =
-        `Monto: ${monto}\n` +
-        `Banco: ${PAGO_MOVIL_CONFIG.banco}\n` +
-        `Cédula: ${PAGO_MOVIL_CONFIG.cedula}\n` +
-        `Teléfono: ${PAGO_MOVIL_CONFIG.telefono}`;
-      if (ref && !document.getElementById("cliente-ref-row").classList.contains("hidden")) {
-        texto += `\nDetalle: ${ref}`;
-      }
-      copiarTexto(texto, "toast-cliente", "Datos copiados");
     }
 
     (function init() {
