@@ -162,7 +162,7 @@
 
                 <div id="configPanel" class="hidden px-4 pb-4 pt-2 border-t border-slate-700/80 bg-slate-900/40 space-y-3">
                     <p class="text-xs text-slate-300 leading-relaxed">
-                        Pega aquí tu <strong>Token de OlaClick</strong> (generado en <em>Integraciones &gt; API Keys</em> con permiso <code class="bg-slate-800 px-1.5 py-0.5 rounded text-emerald-300">orders:read</code>). Deja <strong>Company / Store ID</strong> vacío si no tienes un ID exacto. Se guarda únicamente en este dispositivo.
+                        Pega aquí tu <strong>Token de OlaClick</strong> (generado en <em>Integraciones > API Keys</em> con permiso <code class="bg-slate-800 px-1.5 py-0.5 rounded text-emerald-300">orders:read</code>). Deja <strong>Company / Store ID</strong> vacío si no tienes un ID exacto. Se guarda únicamente en este dispositivo.
                     </p>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div class="sm:col-span-2">
@@ -337,7 +337,8 @@
             cedula: "13872769",
             telefono: "04265204892",
             maxAgeMinutes: 45,
-            clientViewBaseUrl: "https://carpacciostore.github.io/carpaccio-cobro/"
+            clientViewBaseUrl: "https://carpacciostore.github.io/carpaccio-cobro/",
+            olaclickProxyUrl: "https://olaclick-carpaccio.rodolfo01mar.workers.dev"
         };
 
         const STORAGE_KEYS = {
@@ -408,15 +409,16 @@
                 ordersList = [];
             }
 
+            const proxyUrl = (PAGO_MOVIL_CONFIG.olaclickProxyUrl || '').trim();
             const savedToken = localStorage.getItem(STORAGE_KEYS.token);
             const savedCompany = localStorage.getItem(STORAGE_KEYS.company);
             if (savedToken) {
                 document.getElementById('olaclickTokenInput').value = savedToken;
-                if (savedCompany) document.getElementById('olaclickCompanyInput').value = savedCompany;
-                updateConnectionUI(true);
-            } else {
-                updateConnectionUI(false);
             }
+            if (savedCompany) {
+                document.getElementById('olaclickCompanyInput').value = savedCompany;
+            }
+            updateConnectionUI(Boolean(proxyUrl || savedToken), Boolean(proxyUrl));
 
             fetchBCVRate(false).then(() => {
                 renderOrders();
@@ -695,12 +697,14 @@
             showToast('Company / Store ID vaciado');
         }
 
-        function updateConnectionUI(hasToken) {
+        function updateConnectionUI(isConnected, usesProxy = false) {
             const statusText = document.getElementById('connectionStatusText');
             const badge = document.getElementById('modeBadge');
 
-            if (hasToken) {
-                statusText.textContent = 'Token configurado para sincronizar desde OlaClick';
+            if (isConnected) {
+                statusText.textContent = usesProxy
+                    ? 'Conectado centralmente para todo el equipo (vía Worker)'
+                    : 'Token configurado para sincronizar desde OlaClick';
                 statusText.className = 'text-xs text-emerald-300';
                 badge.textContent = 'API ACTIVA';
                 badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
@@ -727,7 +731,8 @@
             } else {
                 localStorage.removeItem(STORAGE_KEYS.company);
             }
-            updateConnectionUI(true);
+            const usesProxy = Boolean((PAGO_MOVIL_CONFIG.olaclickProxyUrl || '').trim());
+            updateConnectionUI(true, usesProxy);
             loadOrders();
         }
 
@@ -742,11 +747,12 @@
         async function loadOrders() {
             const refreshBtn = document.getElementById('refreshOrdersBtn');
             const alertBox = document.getElementById('apiAlertBox');
+            const proxyUrl = (PAGO_MOVIL_CONFIG.olaclickProxyUrl || '').trim().replace(/\/+$/, '');
             const token = (localStorage.getItem(STORAGE_KEYS.token) || '').trim();
             const companyId = (localStorage.getItem(STORAGE_KEYS.company) || '').trim();
 
-            if (!token) {
-                showToast('No hay token configurado. Usa "+ Nueva Orden" o la calculadora.', 'warning');
+            if (!proxyUrl && !token) {
+                showToast('No hay proxy ni token configurado. Usa "+ Nueva Orden" o la calculadora.', 'warning');
                 return;
             }
 
@@ -764,14 +770,18 @@
                     params.set('company_id', companyId);
                 }
 
-                const url = `https://public-api.olaclick.app/v1/orders?${params.toString()}`;
+                const url = proxyUrl
+                    ? `${proxyUrl}?${params.toString()}`
+                    : `https://public-api.olaclick.app/v1/orders?${params.toString()}`;
+
+                const headers = { 'Accept': 'application/json' };
+                if (!proxyUrl && token) {
+                    headers['Authorization'] = `Bearer ${token}`;
+                }
 
                 const response = await fetch(url, {
                     method: 'GET',
-                    headers: {
-                        'Authorization': `Bearer ${token}`,
-                        'Accept': 'application/json'
-                    }
+                    headers
                 });
 
                 const rawText = await response.text();
@@ -822,7 +832,7 @@
                 alertBox.className = 'text-xs p-3 rounded-xl border bg-rose-950/70 border-rose-700 text-rose-200 block';
                 alertBox.innerHTML = `
                     <strong>No se pudieron cargar las órdenes desde la API:</strong> ${error.message}<br>
-                    <span class="text-rose-300/90 mt-1 block">Si el navegador bloquea la petición por CORS, usa <strong>+ Nueva Orden</strong> o la <strong>Calculadora Rápida Manual</strong>.</span>
+                    <span class="text-rose-300/90 mt-1 block">Si persiste, revisa el secreto <strong>OLACLICK_TOKEN</strong> en el Worker o usa <strong>+ Nueva Orden</strong>.</span>
                 `;
             } finally {
                 renderOrders();
