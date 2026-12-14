@@ -1,558 +1,1123 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Carpaccio Store — Pago Móvil</title>
-  <style>
-    :root {
-      --bg: #f8fafc;
-      --surface: #ffffff;
-      --text: #0f172a;
-      --muted: #64748b;
-      --line: #e2e8f0;
-      --dark-btn: #1e2022;
-      --dark-btn-text: #ffffff;
-      --ok-bg: #dcfce7;
-      --ok-text: #15803d;
-      --wa: #16a34a;
-    }
-
-    * {
-      box-sizing: border-box;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background: var(--bg);
-      color: var(--text);
-      padding: 20px 16px 36px;
-    }
-
-    .page-wrap {
-      width: 100%;
-      max-width: 540px;
-      margin: 0 auto;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      padding: 24px 20px;
-      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
-    }
-
-    h1 {
-      margin: 0 0 6px;
-      font-size: 1.55rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      color: var(--text);
-    }
-
-    .subtitle {
-      margin: 0 0 20px;
-      color: var(--muted);
-      font-size: 0.95rem;
-      line-height: 1.4;
-    }
-
-    .fila-dato {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 14px;
-      padding: 16px 2px;
-      border-bottom: 1px solid var(--line);
-    }
-
-    .fila-info {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      min-width: 0;
-    }
-
-    .fila-label {
-      font-size: 0.9rem;
-      color: var(--muted);
-      font-weight: 500;
-    }
-
-    .fila-valor {
-      font-size: 1.05rem;
-      font-weight: 600;
-      color: var(--text);
-      word-break: break-word;
-    }
-
-    .btn-copiar {
-      background: transparent;
-      border: none;
-      color: var(--text);
-      font-size: 0.95rem;
-      font-weight: 600;
-      padding: 8px 10px;
-      border-radius: 8px;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background-color 0.15s ease, color 0.15s ease;
-    }
-
-    .btn-copiar:hover {
-      background: #f1f5f9;
-    }
-
-    .btn-copiar.copiado {
-      background: var(--ok-bg);
-      color: var(--ok-text);
-    }
-
-    .acciones-secundarias {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-top: 18px;
-    }
-
-    .btn-copiar-todos {
-      background: #f1f5f9;
-      color: var(--text);
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 10px 16px;
-      font-size: 0.92rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .btn-copiar-todos:hover {
-      background: #e2e8f0;
-    }
-
-    .btn-principal {
-      width: 100%;
-      margin-top: 22px;
-      background: var(--dark-btn);
-      color: var(--dark-btn-text);
-      border: none;
-      border-radius: 999px;
-      padding: 15px 20px;
-      font-size: 1rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: opacity 0.15s ease, transform 0.08s ease;
-    }
-
-    .btn-principal:hover {
-      opacity: 0.94;
-    }
-
-    .btn-principal:active {
-      transform: scale(0.99);
-    }
-
-    label {
-      display: block;
-      font-size: 0.88rem;
-      font-weight: 600;
-      color: var(--text);
-      margin-bottom: 6px;
-      margin-top: 14px;
-    }
-
-    input, textarea {
-      width: 100%;
-      background: var(--bg);
-      color: var(--text);
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      padding: 12px 14px;
-      font-size: 1rem;
-      outline: none;
-    }
-
-    input:focus, textarea:focus {
-      border-color: var(--text);
-      background: var(--surface);
-    }
-
-    textarea {
-      min-height: 165px;
-      resize: vertical;
-      font-size: 0.9rem;
-      line-height: 1.45;
-    }
-
-    .btn-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 16px;
-    }
-
-    .btn-calc-sec {
-      background: #f1f5f9;
-      color: var(--text);
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      padding: 12px 14px;
-      font-size: 0.95rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .btn-calc-wa {
-      background: var(--wa);
-      color: #ffffff;
-      border: none;
-      border-radius: 10px;
-      padding: 12px 14px;
-      font-size: 0.95rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .estado-msg {
-      font-size: 0.88rem;
-      font-weight: 600;
-      color: var(--ok-text);
-      min-height: 20px;
-    }
-
-    .toast-centro {
-      margin-top: 12px;
-      text-align: center;
-      font-size: 0.88rem;
-      font-weight: 600;
-      color: var(--ok-text);
-      min-height: 20px;
-    }
-
-    .hidden {
-      display: none;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Cobro Rápido BCV - Carpaccio Store</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .toast-enter {
+            animation: slideUp 0.25s ease-out forwards;
+        }
+    </style>
 </head>
-<body>
-  <div class="page-wrap">
-    <!-- VISTA DEL CLIENTE -->
-    <div id="vista-cliente" class="hidden">
-      <h1>Paga a Carpaccio Store</h1>
-      <p class="subtitle">Copia cada dato en tu banco y realiza tu Pago Móvil.</p>
+<body class="min-h-screen">
 
-      <div class="fila-dato">
-        <div class="fila-info">
-          <span class="fila-label">Destino</span>
-          <span class="fila-valor" id="cliente-banco">0105 - Mercantil</span>
-        </div>
-        <button type="button" class="btn-copiar" onclick="copiarUno(this, 'banco')">Copiar</button>
-      </div>
+    <!-- ==========================================================
+         MODO 1: VISTA DEL CLIENTE (#c=... o ?vista=cliente&...)
+         ========================================================== -->
+    <div id="clientView" class="hidden min-h-screen bg-slate-50 text-slate-900 py-6 px-4">
+        <main class="max-w-md mx-auto bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
+                <div>
+                    <h1 class="font-bold text-base text-slate-900">Paga a Carpaccio Store</h1>
+                    <p id="orderSubtitle" class="text-xs text-slate-500">Copia cada dato en tu banco y realiza tu Pago Móvil.</p>
+                </div>
+                <span id="statusPill" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                    Enlace activo
+                </span>
+            </div>
 
-      <div class="fila-dato">
-        <div class="fila-info">
-          <span class="fila-label">Cédula</span>
-          <span class="fila-valor" id="cliente-cedula">13872769</span>
-        </div>
-        <button type="button" class="btn-copiar" onclick="copiarUno(this, 'cedula')">Copiar</button>
-      </div>
+            <div id="statusNotice" class="px-5 py-3 bg-slate-50 border-b border-slate-100">
+                <p id="statusNoticeText" class="text-xs text-slate-600 leading-relaxed">
+                    Copia cada dato en tu app bancaria y envía el monto exacto indicado.
+                </p>
+            </div>
 
-      <div class="fila-dato">
-        <div class="fila-info">
-          <span class="fila-label">Teléfono</span>
-          <span class="fila-valor" id="cliente-telefono">04265204892</span>
-        </div>
-        <button type="button" class="btn-copiar" onclick="copiarUno(this, 'telefono')">Copiar</button>
-      </div>
+            <div class="divide-y divide-slate-100">
+                <div class="px-5 py-4 flex items-center justify-between gap-3">
+                    <div>
+                        <span class="text-xs text-slate-500 block">Destino</span>
+                        <strong id="valBanco" class="text-sm font-bold text-slate-900">0105 - Mercantil</strong>
+                    </div>
+                    <button onclick="copyField('valBanco', 'Banco')" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 active:scale-95 transition">
+                        Copiar
+                    </button>
+                </div>
 
-      <div class="fila-dato">
-        <div class="fila-info">
-          <span class="fila-label">Monto</span>
-          <span class="fila-valor" id="cliente-monto">Bs. 0</span>
-        </div>
-        <button type="button" class="btn-copiar" onclick="copiarUno(this, 'monto')">Copiar</button>
-      </div>
+                <div class="px-5 py-4 flex items-center justify-between gap-3">
+                    <div>
+                        <span class="text-xs text-slate-500 block">Cédula</span>
+                        <strong id="valCedula" class="text-sm font-bold text-slate-900">13872769</strong>
+                    </div>
+                    <button onclick="copyField('valCedula', 'Cédula')" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 active:scale-95 transition">
+                        Copiar
+                    </button>
+                </div>
 
-      <div class="fila-dato hidden" id="cliente-ref-row">
-        <div class="fila-info">
-          <span class="fila-label">Detalle / Referencia</span>
-          <span class="fila-valor" id="cliente-ref"></span>
-        </div>
-      </div>
+                <div class="px-5 py-4 flex items-center justify-between gap-3">
+                    <div>
+                        <span class="text-xs text-slate-500 block">Teléfono</span>
+                        <strong id="valTelefono" class="text-sm font-bold text-slate-900">04265204892</strong>
+                    </div>
+                    <button onclick="copyField('valTelefono', 'Teléfono')" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 active:scale-95 transition">
+                        Copiar
+                    </button>
+                </div>
 
-      <div class="acciones-secundarias">
-        <button type="button" class="btn-copiar-todos" onclick="copiarTodosCliente()">Copiar todos</button>
-        <span class="estado-msg" id="estado-cliente"></span>
-      </div>
+                <div class="px-5 py-4 flex items-center justify-between gap-3">
+                    <div>
+                        <span class="text-xs text-slate-500 block">Monto</span>
+                        <strong id="valMontoCopy" class="text-base font-extrabold text-slate-900 block">Bs. 0</strong>
+                        <span id="valRefUsd" class="text-xs text-slate-500"></span>
+                    </div>
+                    <button onclick="copyMontoRaw()" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 active:scale-95 transition">
+                        Copiar
+                    </button>
+                </div>
+            </div>
 
-      <button type="button" class="btn-principal" onclick="accionYaPague()">Ya pagué</button>
+            <div class="p-5 space-y-3 bg-white">
+                <button onclick="copyAllData()" class="text-xs font-bold px-4 py-2 rounded-xl border border-slate-300 text-slate-800 hover:bg-slate-50 active:scale-95 transition">
+                    Copiar todos
+                </button>
+
+                <p id="metaInfo" class="text-[11px] text-slate-400"></p>
+                <p id="copyFeedback" class="text-xs font-semibold text-emerald-700 min-h-[1rem]"></p>
+            </div>
+        </main>
     </div>
 
-    <!-- VISTA DE COBRO / CALCULADORA -->
-    <div id="vista-cobro">
-      <h1>Carpaccio Cobro</h1>
-      <p class="subtitle">Genera el enlace de Pago Móvil para WhatsApp</p>
+    <!-- ==========================================================
+         MODO 2: APLICACIÓN DE COBRO RÁPIDO (CAJA)
+         ========================================================== -->
+    <div id="posAppView" class="min-h-screen bg-slate-900 text-slate-50 pb-16">
 
-      <label for="monto-bs">Monto en Bolívares (Bs.)</label>
-      <input
-        id="monto-bs"
-        type="text"
-        inputmode="decimal"
-        placeholder="Ej. 11000"
-        oninput="actualizarPreview()"
-      />
+        <!-- ENCABEZADO Y TASA BCV EN VIVO -->
+        <header class="bg-slate-800/95 backdrop-blur-md border-b border-slate-700 sticky top-0 z-30 shadow-lg">
+            <div class="max-w-3xl mx-auto px-4 py-3.5">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-500 to-amber-600 flex items-center justify-center shadow-md font-extrabold text-white text-lg">
+                            CS
+                        </div>
+                        <div>
+                            <h1 class="font-bold text-base sm:text-lg text-white leading-tight">Carpaccio Store</h1>
+                            <p class="text-xs text-slate-400">Cobro Rápido en Bolívares</p>
+                        </div>
+                    </div>
 
-      <label for="telefono-cliente">Teléfono del cliente (opcional, para abrir WhatsApp directo)</label>
-      <input
-        id="telefono-cliente"
-        type="tel"
-        placeholder="Ej. 04121234567"
-      />
+                    <div class="flex items-center gap-2 bg-slate-900/90 border border-slate-700 px-3.5 py-2 rounded-xl">
+                        <div>
+                            <div class="flex items-center gap-1.5">
+                                <span id="bcvStatusDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                                <span class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Tasa BCV Oficial</span>
+                            </div>
+                            <div class="flex items-baseline gap-1.5">
+                                <span class="text-lg sm:text-xl font-extrabold text-emerald-400" id="bcvRateDisplay">Cargando...</span>
+                                <button onclick="openEditRateModal()" title="Editar tasa manualmente" class="text-slate-400 hover:text-white p-1 rounded-lg transition">
+                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                            <p id="bcvUpdatedTime" class="text-[10px] text-slate-500">Actualizando...</p>
+                        </div>
+                        <button onclick="fetchBCVRate(true)" id="refreshBcvBtn" title="Actualizar tasa BCV" class="ml-1 p-2.5 bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 rounded-xl border border-slate-700 transition">
+                            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
 
-      <label for="referencia-pedido">Nota o referencia (opcional)</label>
-      <input
-        id="referencia-pedido"
-        type="text"
-        placeholder="Ej. Pedido delivery"
-        oninput="actualizarPreview()"
-      />
+        <main class="max-w-3xl mx-auto px-4 pt-5 space-y-5">
 
-      <label for="mensaje-whatsapp">Mensaje listo para enviar</label>
-      <textarea id="mensaje-whatsapp"></textarea>
+            <!-- BARRA DE CONEXIÓN OLACLICK (PLEGABLE) -->
+            <section class="bg-slate-800/70 border border-slate-700/80 rounded-2xl overflow-hidden shadow-sm">
+                <button onclick="toggleConfigPanel()" class="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-slate-800 transition">
+                    <div class="flex items-center gap-2.5">
+                        <i data-lucide="plug-zap" class="w-5 h-5 text-amber-400"></i>
+                        <div>
+                            <span class="font-semibold text-sm text-white block">Conexión API OlaClick</span>
+                            <span id="connectionStatusText" class="text-xs text-slate-400">Sin datos de ejemplo cargados</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="modeBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-700 text-slate-300 border border-slate-600">MANUAL / API</span>
+                        <i id="configChevron" data-lucide="chevron-down" class="w-5 h-5 text-slate-400 transition-transform duration-200"></i>
+                    </div>
+                </button>
 
-      <div class="btn-row">
-        <button type="button" class="btn-calc-sec" onclick="copiarEnlace()">Copiar enlace</button>
-        <button type="button" class="btn-calc-wa" onclick="enviarWhatsApp()">WhatsApp Enlace</button>
-      </div>
+                <div id="configPanel" class="hidden px-4 pb-4 pt-2 border-t border-slate-700/80 bg-slate-900/40 space-y-3">
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Pega aquí tu <strong>Token de OlaClick</strong> (generado en <em>Integraciones &gt; API Keys</em> con permiso <code class="bg-slate-800 px-1.5 py-0.5 rounded text-emerald-300">orders:read</code>). Deja <strong>Company / Store ID</strong> vacío si no tienes un ID exacto. Se guarda únicamente en este dispositivo.
+                    </p>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-medium text-slate-400 mb-1">API Token (Bearer)</label>
+                            <input type="password" id="olaclickTokenInput" placeholder="Pega tu token aquí" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="block text-xs font-medium text-slate-400">Company / Store ID (Opcional)</label>
+                                <button type="button" onclick="clearCompanyId()" class="text-[11px] text-slate-400 hover:text-white underline">Vaciar</button>
+                            </div>
+                            <input type="text" id="olaclickCompanyInput" placeholder="Déjalo vacío si no aplica" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500">
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2.5 pt-1">
+                        <button onclick="saveAndConnectOlaClick()" class="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-semibold text-sm px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 transition shadow-md">
+                            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                            Guardar y Conectar
+                        </button>
+                        <button onclick="clearOrdersList()" class="flex-1 sm:flex-none bg-slate-700 hover:bg-slate-600 active:scale-95 text-slate-200 font-medium text-sm px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 transition">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            Limpiar Lista
+                        </button>
+                    </div>
+                    <div id="apiAlertBox" class="hidden text-xs p-3 rounded-xl border"></div>
+                </div>
+            </section>
 
-      <div class="toast-centro" id="toast-cobro"></div>
+            <!-- CALCULADORA RÁPIDA AL VUELO -->
+            <section class="bg-gradient-to-br from-slate-800 to-slate-800/80 border border-slate-700 rounded-2xl p-4 shadow-md">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-sm font-bold text-white flex items-center gap-2">
+                        <i data-lucide="calculator" class="w-4 h-4 text-emerald-400"></i>
+                        Cálculo Rápido Manual (Al vuelo)
+                    </h2>
+                    <span class="text-[11px] text-slate-400">Enlace corto por WhatsApp</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                    <div class="sm:col-span-4">
+                        <label class="block text-[11px] font-medium text-slate-400 mb-1">Monto en USD ($)*</label>
+                        <div class="relative">
+                            <span class="absolute left-3 top-2.5 text-slate-400 font-bold">$</span>
+                            <input type="number" step="0.01" min="0" id="quickUsdInput" oninput="updateQuickCalc()" placeholder="0.00" class="w-full bg-slate-950 border border-slate-700 rounded-xl pl-7 pr-3 py-2.5 text-base font-bold text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500">
+                        </div>
+                    </div>
+                    <div class="sm:col-span-4">
+                        <label class="block text-[11px] font-medium text-slate-400 mb-1">Nombre Cliente (Opcional)</label>
+                        <input type="text" id="quickNameInput" placeholder="Ej: Rodolfo" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div class="sm:col-span-4">
+                        <label class="block text-[11px] font-medium text-slate-400 mb-1">WhatsApp (Opcional)</label>
+                        <input type="tel" id="quickPhoneInput" placeholder="04265204892" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500">
+                    </div>
+                </div>
+
+                <div class="mt-3 pt-3 border-t border-slate-700/70 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <span class="text-[11px] uppercase tracking-wider text-slate-400 block">Total a cobrar en Bolívares</span>
+                        <span id="quickBsResult" class="text-2xl font-extrabold text-emerald-400">Bs. 0,00</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                        <button onclick="copyQuickMessage()" class="flex-1 sm:flex-none bg-slate-700 hover:bg-slate-600 active:scale-95 text-white font-semibold text-xs sm:text-sm px-3 py-2.5 rounded-xl flex items-center justify-center gap-1.5 transition">
+                            <i data-lucide="copy" class="w-4 h-4"></i>
+                            Copiar
+                        </button>
+                        <button onclick="sendQuickWhatsAppLink()" class="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl flex items-center justify-center gap-1.5 transition shadow">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                            WhatsApp Enlace
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- LISTA DE PEDIDOS -->
+            <section class="space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base font-bold text-white flex items-center gap-2">
+                            <i data-lucide="shopping-bag" class="w-5 h-5 text-rose-400"></i>
+                            Pedidos Activos
+                        </h2>
+                        <p class="text-xs text-slate-400">Sincroniza desde OlaClick o carga una orden rápida.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="openAddOrderModal()" class="bg-rose-600 hover:bg-rose-500 active:scale-95 text-white text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 transition shadow">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            Nueva Orden
+                        </button>
+                        <button onclick="loadOrders()" id="refreshOrdersBtn" class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 text-xs font-semibold px-3 py-2 rounded-xl border border-slate-700 flex items-center gap-1.5 transition">
+                            <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+                            Actualizar
+                        </button>
+                    </div>
+                </div>
+
+                <div id="ordersContainer" class="space-y-3"></div>
+            </section>
+
+        </main>
+
+        <!-- MODAL PARA AGREGAR ORDEN REAL -->
+        <div id="addOrderModal" onclick="handleBackdropClick(event, 'addOrderModal')" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-bold text-white text-base">Cargar Orden Real</h3>
+                    <button onclick="closeAddOrderModal()" class="text-slate-400 hover:text-white p-1">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">N° de Orden</label>
+                        <input type="text" id="newOrderId" placeholder="Ej: 12" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Monto USD ($)*</label>
+                        <input type="number" step="0.01" min="0" id="newOrderUsd" placeholder="18.99" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white font-bold">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Cliente*</label>
+                    <input type="text" id="newOrderCustomer" placeholder="Ej: Rodolfo Jimenez" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Modalidad</label>
+                        <select id="newOrderType" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                            <option value="Delivery">Delivery</option>
+                            <option value="Pick up">Pick up</option>
+                            <option value="Local">Local</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Detalle / Productos</label>
+                        <input type="text" id="newOrderItems" placeholder="Ej: 1x Dúo Crunch" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-1">
+                    <button onclick="closeAddOrderModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-700">Cancelar</button>
+                    <button onclick="saveNewOrder()" class="px-4 py-2 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white">Agregar Pedido</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL PARA EDITAR TASA MANUALMENTE -->
+        <div id="editRateModal" onclick="handleBackdropClick(event, 'editRateModal')" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-bold text-white text-base">Ajustar Tasa BCV Manualmente</h3>
+                    <button onclick="closeEditRateModal()" class="text-slate-400 hover:text-white p-1">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <p class="text-xs text-slate-300">Si necesitas fijar una tasa específica temporalmente, escríbela aquí (usa punto para decimales):</p>
+                <input type="number" step="0.0001" id="manualRateInput" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-3 text-lg font-bold text-emerald-400 focus:outline-none focus:border-emerald-500">
+                <div class="flex justify-end gap-2 pt-1">
+                    <button onclick="closeEditRateModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-700">Cancelar</button>
+                    <button onclick="saveManualRate()" class="px-4 py-2 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white">Aplicar Tasa</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TOAST DE NOTIFICACIÓN -->
+        <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none"></div>
     </div>
-  </div>
 
-  <script>
-    const PAGO_MOVIL_CONFIG = {
-      banco: "Mercantil",
-      codigoBanco: "0105",
-      cedula: "13872769",
-      telefono: "04265204892",
-      whatsappComercio: "584265204892",
-      clientViewBaseUrl: "https://rodolfo01mar.github.io/carpaccio-cobro/"
-    };
-
-    let montoNumericoCliente = "0";
-
-    function normalizarNumeroConPunto(valor) {
-      if (!valor) return "";
-      const limpio = String(valor).trim().replace(/,/g, ".").replace(/[^0-9.]/g, "");
-      const partes = limpio.split(".");
-      if (partes.length <= 1) return partes[0];
-      return partes[0] + "." + partes.slice(1).join("");
-    }
-
-    function formatearMontoLimpio(valorNormalizado) {
-      if (!valorNormalizado) return "0";
-      const num = parseFloat(valorNormalizado);
-      if (Number.isNaN(num)) return "0";
-      return String(num);
-    }
-
-    function obtenerTextoBanco() {
-      return PAGO_MOVIL_CONFIG.codigoBanco
-        ? `${PAGO_MOVIL_CONFIG.codigoBanco} - ${PAGO_MOVIL_CONFIG.banco}`
-        : PAGO_MOVIL_CONFIG.banco;
-    }
-
-    function construirEnlaceCliente() {
-      const montoLimpio = formatearMontoLimpio(
-        normalizarNumeroConPunto(document.getElementById("monto-bs").value)
-      );
-      const ref = document.getElementById("referencia-pedido").value.trim();
-
-      const base = PAGO_MOVIL_CONFIG.clientViewBaseUrl.endsWith("/")
-        ? PAGO_MOVIL_CONFIG.clientViewBaseUrl
-        : PAGO_MOVIL_CONFIG.clientViewBaseUrl + "/";
-
-      const payload = ref
-        ? `${encodeURIComponent(montoLimpio)}|${encodeURIComponent(ref)}`
-        : encodeURIComponent(montoLimpio);
-
-      return `${base}#c=${payload}`;
-    }
-
-    function actualizarPreview() {
-      const montoMostrado = formatearMontoLimpio(
-        normalizarNumeroConPunto(document.getElementById("monto-bs").value)
-      );
-      const ref = document.getElementById("referencia-pedido").value.trim();
-      const enlace = construirEnlaceCliente();
-
-      let texto =
-        `Hola, aquí tienes los datos de Pago Móvil:\n\n` +
-        `Monto: Bs. ${montoMostrado}\n` +
-        `Banco: ${obtenerTextoBanco()}\n` +
-        `Cédula: ${PAGO_MOVIL_CONFIG.cedula}\n` +
-        `Teléfono: ${PAGO_MOVIL_CONFIG.telefono}\n`;
-
-      if (ref) {
-        texto += `Detalle: ${ref}\n`;
-      }
-
-      texto += `\nVer datos aquí:\n${enlace}`;
-      document.getElementById("mensaje-whatsapp").value = texto;
-    }
-
-    async function escribirPortapapeles(texto) {
-      try {
-        await navigator.clipboard.writeText(texto);
-      } catch {
-        const temp = document.createElement("textarea");
-        temp.value = texto;
-        document.body.appendChild(temp);
-        temp.select();
-        document.execCommand("copy");
-        document.body.removeChild(temp);
-      }
-    }
-
-    function mostrarEstadoCliente(msg) {
-      const el = document.getElementById("estado-cliente");
-      el.textContent = msg;
-      setTimeout(() => {
-        if (el.textContent === msg) el.textContent = "";
-      }, 2500);
-    }
-
-    async function copiarUno(boton, campo) {
-      const mapa = {
-        banco: obtenerTextoBanco(),
-        cedula: PAGO_MOVIL_CONFIG.cedula,
-        telefono: PAGO_MOVIL_CONFIG.telefono,
-        monto: montoNumericoCliente
-      };
-
-      const valor = mapa[campo] || "";
-      await escribirPortapapeles(valor);
-
-      const original = boton.textContent;
-      boton.textContent = "Copiado";
-      boton.classList.add("copiado");
-      mostrarEstadoCliente(`Se copió ${campo === "monto" ? "el monto" : campo}`);
-
-      setTimeout(() => {
-        boton.textContent = original;
-        boton.classList.remove("copiado");
-      }, 1600);
-    }
-
-    async function copiarTodosCliente() {
-      const ref = document.getElementById("cliente-ref").textContent;
-      let texto =
-        `Destino: ${obtenerTextoBanco()}\n` +
-        `Cédula: ${PAGO_MOVIL_CONFIG.cedula}\n` +
-        `Teléfono: ${PAGO_MOVIL_CONFIG.telefono}\n` +
-        `Monto: Bs. ${montoNumericoCliente}`;
-      if (ref && !document.getElementById("cliente-ref-row").classList.contains("hidden")) {
-        texto += `\nDetalle: ${ref}`;
-      }
-      await escribirPortapapeles(texto);
-      mostrarEstadoCliente("Todos los datos copiados");
-    }
-
-    function accionYaPague() {
-      const ref = document.getElementById("cliente-ref").textContent;
-      let aviso = `Hola Carpaccio Store, realicé el Pago Móvil por Bs. ${montoNumericoCliente}.`;
-      if (ref && !document.getElementById("cliente-ref-row").classList.contains("hidden")) {
-        aviso += ` Detalle: ${ref}.`;
-      }
-      const url = `https://wa.me/${PAGO_MOVIL_CONFIG.whatsappComercio}?text=${encodeURIComponent(aviso)}`;
-      window.open(url, "_blank", "noopener,noreferrer");
-    }
-
-    function copiarEnlace() {
-      const enlace = construirEnlaceCliente();
-      escribirPortapapeles(enlace);
-      const el = document.getElementById("toast-cobro");
-      el.textContent = "Enlace copiado";
-      setTimeout(() => {
-        if (el.textContent === "Enlace copiado") el.textContent = "";
-      }, 2500);
-    }
-
-    function normalizarTelefonoWhatsApp(tel) {
-      let digitos = String(tel || "").replace(/\D/g, "");
-      if (!digitos) return "";
-      if (digitos.startsWith("0")) {
-        digitos = "58" + digitos.slice(1);
-      } else if (!digitos.startsWith("58") && digitos.length === 10) {
-        digitos = "58" + digitos;
-      }
-      return digitos;
-    }
-
-    function enviarWhatsApp() {
-      actualizarPreview();
-      const mensaje = document.getElementById("mensaje-whatsapp").value;
-      const telWA = normalizarTelefonoWhatsApp(document.getElementById("telefono-cliente").value);
-      const encoded = encodeURIComponent(mensaje);
-      const url = telWA
-        ? `https://wa.me/${telWA}?text=${encoded}`
-        : `https://wa.me/?text=${encoded}`;
-      window.open(url, "_blank", "noopener,noreferrer");
-    }
-
-    function leerParametrosCliente() {
-      if (window.location.hash && window.location.hash.startsWith("#c=")) {
-        const raw = window.location.hash.slice(3);
-        const [bsParte, refParte] = raw.split("|");
-        return {
-          esCliente: true,
-          bs: bsParte ? decodeURIComponent(bsParte) : "0",
-          ref: refParte ? decodeURIComponent(refParte) : ""
+    <script>
+        const PAGO_MOVIL_CONFIG = {
+            banco: "Mercantil",
+            codigoBanco: "0105",
+            cedula: "13872769",
+            telefono: "04265204892",
+            maxAgeMinutes: 45,
+            clientViewBaseUrl: "https://rodolfo01mar.github.io/carpaccio-cobro/"
         };
-      }
 
-      const params = new URLSearchParams(window.location.search);
-      if (params.get("vista") === "cliente") {
-        return {
-          esCliente: true,
-          bs: params.get("bs") || "0",
-          ref: params.get("ref") || ""
+        const STORAGE_KEYS = {
+            orders: 'carpaccio_orders_list',
+            token: 'carpaccio_oc_token',
+            company: 'carpaccio_oc_company',
+            bcv: 'carpaccio_last_bcv'
         };
-      }
 
-      return { esCliente: false, bs: "0", ref: "" };
-    }
+        const usedNoncesInSession = new Set();
+        let currentBcvRate = 0;
+        let ordersList = [];
+        let clienteMontoRaw = "0";
 
-    function inicializarVistaCliente(datos) {
-      const montoFormateado = formatearMontoLimpio(normalizarNumeroConPunto(datos.bs));
-      const ref = (datos.ref || "").trim();
+        function obtenerTextoBanco() {
+            return PAGO_MOVIL_CONFIG.codigoBanco
+                ? `${PAGO_MOVIL_CONFIG.codigoBanco} - ${PAGO_MOVIL_CONFIG.banco}`
+                : PAGO_MOVIL_CONFIG.banco;
+        }
 
-      montoNumericoCliente = montoFormateado;
+        function parseClientRoute() {
+            if (window.location.hash && window.location.hash.startsWith('#c=')) {
+                const raw = window.location.hash.slice(3);
+                const [bsParte] = raw.split('|');
+                return {
+                    active: true,
+                    bs: bsParte ? decodeURIComponent(bsParte) : '0',
+                    usd: '',
+                    orden: '',
+                    tasa: '',
+                    ts: 0
+                };
+            }
 
-      document.getElementById("vista-cobro").classList.add("hidden");
-      document.getElementById("vista-cliente").classList.remove("hidden");
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('vista') === 'cliente') {
+                return {
+                    active: true,
+                    bs: (params.get('bs') || '').trim(),
+                    usd: (params.get('usd') || '').trim(),
+                    orden: (params.get('orden') || '').trim(),
+                    tasa: (params.get('tasa') || '').trim(),
+                    ts: parseInt(params.get('ts') || '0', 10)
+                };
+            }
 
-      document.getElementById("cliente-banco").textContent = obtenerTextoBanco();
-      document.getElementById("cliente-cedula").textContent = PAGO_MOVIL_CONFIG.cedula;
-      document.getElementById("cliente-telefono").textContent = PAGO_MOVIL_CONFIG.telefono;
-      document.getElementById("cliente-monto").textContent = `Bs. ${montoFormateado}`;
+            return { active: false };
+        }
 
-      if (ref) {
-        document.getElementById("cliente-ref").textContent = ref;
-        document.getElementById("cliente-ref-row").classList.remove("hidden");
-      }
-    }
+        window.addEventListener('DOMContentLoaded', () => {
+            const clientRoute = parseClientRoute();
+            if (clientRoute.active) {
+                document.getElementById('posAppView').classList.add('hidden');
+                document.getElementById('clientView').classList.remove('hidden');
+                document.title = 'Paga a Carpaccio Store';
+                initTemporaryClientView(clientRoute);
+                return;
+            }
 
-    (function init() {
-      const datos = leerParametrosCliente();
-      if (datos.esCliente) {
-        inicializarVistaCliente(datos);
-      } else {
-        actualizarPreview();
-      }
-    })();
-  </script>
+            document.getElementById('clientView').classList.add('hidden');
+            document.getElementById('posAppView').classList.remove('hidden');
+            lucide.createIcons();
+
+            try {
+                const savedOrders = JSON.parse(localStorage.getItem(STORAGE_KEYS.orders) || '[]');
+                if (Array.isArray(savedOrders)) ordersList = savedOrders;
+            } catch {
+                ordersList = [];
+            }
+
+            const savedToken = localStorage.getItem(STORAGE_KEYS.token);
+            const savedCompany = localStorage.getItem(STORAGE_KEYS.company);
+            if (savedToken) {
+                document.getElementById('olaclickTokenInput').value = savedToken;
+                if (savedCompany) document.getElementById('olaclickCompanyInput').value = savedCompany;
+                updateConnectionUI(true);
+            } else {
+                updateConnectionUI(false);
+            }
+
+            fetchBCVRate(false).then(() => {
+                renderOrders();
+            });
+        });
+
+        /* ==========================================================
+           LÓGICA DE LA VISTA DEL CLIENTE
+           ========================================================== */
+        function initTemporaryClientView(routeData) {
+            const rawBs = (routeData.bs || '').trim();
+            const rawUsd = (routeData.usd || '').trim();
+            const rawOrden = (routeData.orden || '').trim();
+            const rawTasa = (routeData.tasa || '').trim();
+            const rawTs = parseInt(routeData.ts || '0', 10);
+
+            document.getElementById('valBanco').textContent = obtenerTextoBanco();
+            document.getElementById('valCedula').textContent = PAGO_MOVIL_CONFIG.cedula;
+            document.getElementById('valTelefono').textContent = PAGO_MOVIL_CONFIG.telefono;
+
+            const nonceKey = `${rawOrden}|${rawTs}|${rawBs}`;
+            const alreadyUsed = rawTs > 0 && usedNoncesInSession.has(nonceKey);
+            if (rawTs > 0) {
+                usedNoncesInSession.add(nonceKey);
+            }
+
+            let isExpired = false;
+            if (rawTs > 0) {
+                const elapsedMinutes = (Date.now() - rawTs) / 60000;
+                if (elapsedMinutes > PAGO_MOVIL_CONFIG.maxAgeMinutes) {
+                    isExpired = true;
+                }
+            }
+
+            let normalizedBs = '';
+            let rawAmountForCopy = '0';
+            if (rawBs) {
+                const bsNum = parseFloat(rawBs.replace(',', '.'));
+                if (!isNaN(bsNum)) {
+                    rawAmountForCopy = String(bsNum);
+                    normalizedBs = bsNum.toLocaleString('es-VE', {
+                        minimumFractionDigits: bsNum % 1 === 0 ? 0 : 2,
+                        maximumFractionDigits: 2
+                    });
+                } else {
+                    rawAmountForCopy = rawBs;
+                    normalizedBs = rawBs;
+                }
+            } else if (rawUsd && rawTasa) {
+                const usdNum = parseFloat(rawUsd.replace(',', '.'));
+                const tasaNum = parseFloat(rawTasa.replace(',', '.'));
+                if (!isNaN(usdNum) && !isNaN(tasaNum) && usdNum > 0 && tasaNum > 0) {
+                    const calc = usdNum * tasaNum;
+                    rawAmountForCopy = calc.toFixed(2);
+                    normalizedBs = formatBs(calc);
+                }
+            }
+            if (!normalizedBs) normalizedBs = '0';
+            clienteMontoRaw = rawAmountForCopy;
+
+            document.getElementById('valMontoCopy').textContent = `Bs. ${normalizedBs}`;
+            if (rawUsd) {
+                const usdNum = parseFloat(rawUsd.replace(',', '.'));
+                if (!isNaN(usdNum)) {
+                    document.getElementById('valRefUsd').textContent = `Ref: $${usdNum.toFixed(2)}`;
+                }
+            }
+            if (rawOrden) {
+                document.getElementById('orderSubtitle').textContent = `Carpaccio Store • Orden #${rawOrden}`;
+            }
+
+            const pill = document.getElementById('statusPill');
+            const notice = document.getElementById('statusNotice');
+            const noticeText = document.getElementById('statusNoticeText');
+
+            if (isExpired) {
+                pill.textContent = 'Enlace vencido';
+                pill.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200';
+                notice.className = 'px-5 py-3 bg-rose-50 border-b border-rose-100';
+                noticeText.className = 'text-xs text-rose-800 font-medium leading-relaxed';
+                noticeText.textContent = 'Este enlace temporal superó su tiempo de vigencia. Solicita un nuevo enlace actualizado antes de pagar.';
+            } else if (alreadyUsed) {
+                pill.textContent = 'Ya consultado';
+                pill.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200';
+                notice.className = 'px-5 py-3 bg-amber-50 border-b border-amber-100';
+                noticeText.className = 'text-xs text-amber-900 font-medium leading-relaxed';
+                noticeText.textContent = 'Este enlace ya fue abierto anteriormente en esta sesión. Verifica que corresponda a tu pedido actual antes de transferir.';
+            }
+
+            const metaParts = [];
+            if (rawTasa) {
+                const tasaNum = parseFloat(rawTasa.replace(',', '.'));
+                const tasaDisplay = !isNaN(tasaNum) ? tasaNum.toFixed(2).replace('.', ',') : rawTasa;
+                metaParts.push(`Tasa: Bs. ${tasaDisplay}`);
+            }
+            if (rawTs > 0) {
+                const createdTime = new Date(rawTs).toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' });
+                metaParts.push(`Generado ${createdTime}`);
+            }
+            document.getElementById('metaInfo').textContent = metaParts.join(' • ');
+        }
+
+        function notifyClientCopied(label) {
+            const el = document.getElementById('copyFeedback');
+            el.textContent = `${label} copiado.`;
+            setTimeout(() => {
+                if (el.textContent === `${label} copiado.`) el.textContent = '';
+            }, 2200);
+        }
+
+        async function writeClientText(text, label) {
+            if (navigator.clipboard && window.isSecureContext) {
+                try {
+                    await navigator.clipboard.writeText(text);
+                    notifyClientCopied(label);
+                    return;
+                } catch {}
+            }
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); } catch {}
+            document.body.removeChild(ta);
+            notifyClientCopied(label);
+        }
+
+        function copyField(elementId, label) {
+            const text = document.getElementById(elementId).textContent.trim();
+            writeClientText(text, label);
+        }
+
+        function copyMontoRaw() {
+            writeClientText(clienteMontoRaw, 'Monto');
+        }
+
+        function copyAllData() {
+            const fullText =
+                `Destino: ${obtenerTextoBanco()}\n` +
+                `Cédula: ${PAGO_MOVIL_CONFIG.cedula}\n` +
+                `Teléfono: ${PAGO_MOVIL_CONFIG.telefono}\n` +
+                `Monto: Bs. ${clienteMontoRaw}`;
+            writeClientText(fullText, 'Todos los datos');
+        }
+
+        /* ==========================================================
+           LÓGICA DE LA APLICACIÓN DE COBRO RÁPIDO
+           ========================================================== */
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !parseClientRoute().active) {
+                closeAddOrderModal();
+                closeEditRateModal();
+            }
+        });
+
+        function handleBackdropClick(event, modalId) {
+            if (event.target.id === modalId) {
+                document.getElementById(modalId).classList.add('hidden');
+            }
+        }
+
+        function persistOrders() {
+            localStorage.setItem(STORAGE_KEYS.orders, JSON.stringify(ordersList));
+        }
+
+        function getTodayLocalDateStr() {
+            const parts = new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'America/Caracas',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit'
+            }).formatToParts(new Date());
+            const year = parts.find(p => p.type === 'year')?.value;
+            const month = parts.find(p => p.type === 'month')?.value;
+            const day = parts.find(p => p.type === 'day')?.value;
+            if (year && month && day) return `${year}-${month}-${day}`;
+
+            const now = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+        }
+
+        async function fetchBCVRate(showNotification = false) {
+            const btn = document.getElementById('refreshBcvBtn');
+            const dot = document.getElementById('bcvStatusDot');
+            btn.classList.add('animate-spin');
+
+            try {
+                const response = await fetch('https://ve.dolarapi.com/v1/dolares/oficial');
+                if (!response.ok) throw new Error('Fallo fuente principal');
+                const data = await response.json();
+
+                if (data && data.promedio) {
+                    currentBcvRate = parseFloat(data.promedio);
+                    localStorage.setItem(STORAGE_KEYS.bcv, currentBcvRate);
+                    dot.classList.remove('bg-amber-400');
+                    dot.classList.add('bg-emerald-400');
+                    updateRateDisplay('En vivo (BCV)');
+                    if (showNotification) showToast('Tasa BCV actualizada: Bs. ' + formatBs(currentBcvRate));
+                } else {
+                    throw new Error('Formato inesperado');
+                }
+            } catch (err) {
+                try {
+                    const resBackup = await fetch('https://pydolarve.org/api/v1/dollar?page=bcv');
+                    const dataBackup = await resBackup.json();
+                    const usdRate = dataBackup?.monitors?.usd?.price;
+                    if (usdRate) {
+                        currentBcvRate = parseFloat(usdRate);
+                        localStorage.setItem(STORAGE_KEYS.bcv, currentBcvRate);
+                        dot.classList.remove('bg-amber-400');
+                        dot.classList.add('bg-emerald-400');
+                        updateRateDisplay('En vivo (Respaldo BCV)');
+                        if (showNotification) showToast('Tasa BCV actualizada: Bs. ' + formatBs(currentBcvRate));
+                    } else {
+                        throw new Error('Sin datos en respaldo');
+                    }
+                } catch (backupErr) {
+                    const cachedRate = localStorage.getItem(STORAGE_KEYS.bcv);
+                    currentBcvRate = cachedRate ? parseFloat(cachedRate) : 939.32;
+                    dot.classList.remove('bg-emerald-400');
+                    dot.classList.add('bg-amber-400');
+                    updateRateDisplay('Tasa en caché (Verificar)');
+                    showToast('Sin conexión al BCV. Usando última tasa guardada.', 'warning');
+                }
+            } finally {
+                btn.classList.remove('animate-spin');
+                updateQuickCalc();
+                renderOrders();
+            }
+        }
+
+        function updateRateDisplay(sourceLabel) {
+            document.getElementById('bcvRateDisplay').textContent = 'Bs. ' + formatBs(currentBcvRate);
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' });
+            document.getElementById('bcvUpdatedTime').textContent = `${sourceLabel} • ${timeStr}`;
+        }
+
+        function openEditRateModal() {
+            document.getElementById('manualRateInput').value = currentBcvRate;
+            document.getElementById('editRateModal').classList.remove('hidden');
+        }
+
+        function closeEditRateModal() {
+            document.getElementById('editRateModal').classList.add('hidden');
+        }
+
+        function saveManualRate() {
+            const val = parseFloat(document.getElementById('manualRateInput').value);
+            if (!val || val <= 0) {
+                showToast('Ingresa una tasa válida mayor a 0', 'warning');
+                return;
+            }
+            currentBcvRate = val;
+            localStorage.setItem(STORAGE_KEYS.bcv, currentBcvRate);
+            updateRateDisplay('Ajustada manualmente');
+            updateQuickCalc();
+            renderOrders();
+            closeEditRateModal();
+            showToast('Tasa fijada en Bs. ' + formatBs(currentBcvRate));
+        }
+
+        function toggleConfigPanel() {
+            const panel = document.getElementById('configPanel');
+            const chevron = document.getElementById('configChevron');
+            panel.classList.toggle('hidden');
+            chevron.classList.toggle('rotate-180');
+        }
+
+        function clearCompanyId() {
+            document.getElementById('olaclickCompanyInput').value = '';
+            localStorage.removeItem(STORAGE_KEYS.company);
+            showToast('Company / Store ID vaciado');
+        }
+
+        function updateConnectionUI(hasToken) {
+            const statusText = document.getElementById('connectionStatusText');
+            const badge = document.getElementById('modeBadge');
+
+            if (hasToken) {
+                statusText.textContent = 'Token configurado para sincronizar desde OlaClick';
+                statusText.className = 'text-xs text-emerald-300';
+                badge.textContent = 'API ACTIVA';
+                badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+            } else {
+                statusText.textContent = 'Sin datos de ejemplo • Carga manual o API';
+                statusText.className = 'text-xs text-slate-400';
+                badge.textContent = 'SIN DEMO';
+                badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-700 text-slate-300 border border-slate-600';
+            }
+        }
+
+        function saveAndConnectOlaClick() {
+            const token = document.getElementById('olaclickTokenInput').value.trim();
+            const company = document.getElementById('olaclickCompanyInput').value.trim();
+
+            if (!token) {
+                showToast('Por favor pega tu Token de OlaClick primero', 'warning');
+                return;
+            }
+
+            localStorage.setItem(STORAGE_KEYS.token, token);
+            if (company) {
+                localStorage.setItem(STORAGE_KEYS.company, company);
+            } else {
+                localStorage.removeItem(STORAGE_KEYS.company);
+            }
+            updateConnectionUI(true);
+            loadOrders();
+        }
+
+        function clearOrdersList() {
+            ordersList = [];
+            persistOrders();
+            document.getElementById('apiAlertBox').classList.add('hidden');
+            renderOrders();
+            showToast('Lista de pedidos limpiada');
+        }
+
+        async function loadOrders() {
+            const refreshBtn = document.getElementById('refreshOrdersBtn');
+            const alertBox = document.getElementById('apiAlertBox');
+            const token = (localStorage.getItem(STORAGE_KEYS.token) || '').trim();
+            const companyId = (localStorage.getItem(STORAGE_KEYS.company) || '').trim();
+
+            if (!token) {
+                showToast('No hay token configurado. Usa "+ Nueva Orden" o la calculadora.', 'warning');
+                return;
+            }
+
+            refreshBtn.classList.add('opacity-60');
+
+            try {
+                const todayStr = getTodayLocalDateStr();
+                const params = new URLSearchParams({
+                    page: '1',
+                    per_page: '15',
+                    'filter[start_date]': todayStr,
+                    'filter[end_date]': todayStr
+                });
+                if (companyId) {
+                    params.set('company_id', companyId);
+                }
+
+                const url = `https://public-api.olaclick.app/v1/orders?${params.toString()}`;
+
+                const response = await fetch(url, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Accept': 'application/json'
+                    }
+                });
+
+                const rawText = await response.text();
+                let parsedBody = null;
+                try {
+                    parsedBody = rawText ? JSON.parse(rawText) : null;
+                } catch {
+                    parsedBody = rawText;
+                }
+
+                if (!response.ok) {
+                    const detail = typeof parsedBody === 'object' && parsedBody !== null
+                        ? (parsedBody.detail || parsedBody.message || parsedBody.error || JSON.stringify(parsedBody))
+                        : String(parsedBody || '');
+                    throw new Error(`HTTP ${response.status}${detail ? ` — ${detail}` : ''}`);
+                }
+
+                const rawData = parsedBody;
+                const items = Array.isArray(rawData) ? rawData : (rawData?.data || rawData?.orders || []);
+
+                if (!items || items.length === 0) {
+                    alertBox.className = 'text-xs p-3 rounded-xl border bg-amber-950/60 border-amber-700 text-amber-200 block';
+                    alertBox.innerHTML = `Conexión exitosa con OlaClick, pero no hay pedidos registrados para hoy (${todayStr}).`;
+                } else {
+                    alertBox.classList.add('hidden');
+                    ordersList = items.map(order => {
+                        const rawName = order.client?.name || order.customer?.name || order.customer_name || 'Cliente';
+                        const totalUsd = parseFloat(order.total || order.amount || order.grand_total || 0);
+                        const orderNum = order.daily_id ?? order.code ?? order.order_number ?? order.id ?? 'S/N';
+                        const deliveryType = mapOrderType(order.service_type || order.type || order.delivery_type || order.modality);
+                        const areaLabel = order.address?.area ? ` • ${order.address.area}` : '';
+
+                        return {
+                            id: String(orderNum),
+                            customerName: rawName,
+                            type: deliveryType,
+                            timeAgo: formatOrderTime(order.created_at),
+                            usdAmount: totalUsd,
+                            itemsSummary: `${order.notes || 'Pedido OlaClick'}${areaLabel}`
+                        };
+                    });
+                    persistOrders();
+                    renderOrders();
+                    showToast(`Se cargaron ${ordersList.length} pedidos de hoy (${todayStr})`);
+                }
+            } catch (error) {
+                console.error('Error conectando con OlaClick:', error);
+                alertBox.className = 'text-xs p-3 rounded-xl border bg-rose-950/70 border-rose-700 text-rose-200 block';
+                alertBox.innerHTML = `
+                    <strong>No se pudieron cargar las órdenes desde la API:</strong> ${error.message}<br>
+                    <span class="text-rose-300/90 mt-1 block">Si el navegador bloquea la petición por CORS, usa <strong>+ Nueva Orden</strong> o la <strong>Calculadora Rápida Manual</strong>.</span>
+                `;
+            } finally {
+                renderOrders();
+                refreshBtn.classList.remove('opacity-60');
+            }
+        }
+
+        function openAddOrderModal() {
+            document.getElementById('addOrderModal').classList.remove('hidden');
+            document.getElementById('newOrderUsd').focus();
+        }
+
+        function closeAddOrderModal() {
+            document.getElementById('addOrderModal').classList.add('hidden');
+        }
+
+        function saveNewOrder() {
+            const id = (document.getElementById('newOrderId').value || '').trim() || String(ordersList.length + 1);
+            const usdAmount = parseFloat(document.getElementById('newOrderUsd').value);
+            const customerName = (document.getElementById('newOrderCustomer').value || '').trim();
+            const type = document.getElementById('newOrderType').value;
+            const itemsSummary = (document.getElementById('newOrderItems').value || '').trim() || 'Orden cargada manualmente';
+
+            if (!usdAmount || usdAmount <= 0 || !customerName) {
+                showToast('Ingresa al menos el nombre del cliente y el monto en USD ($)', 'warning');
+                return;
+            }
+
+            const nowStr = new Date().toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' });
+            ordersList.unshift({
+                id,
+                customerName,
+                type,
+                timeAgo: nowStr,
+                usdAmount,
+                itemsSummary
+            });
+            persistOrders();
+
+            document.getElementById('newOrderId').value = '';
+            document.getElementById('newOrderUsd').value = '';
+            document.getElementById('newOrderCustomer').value = '';
+            document.getElementById('newOrderItems').value = '';
+
+            closeAddOrderModal();
+            renderOrders();
+            showToast(`Orden #${id} agregada`);
+        }
+
+        function removeOrder(index) {
+            const removed = ordersList[index];
+            ordersList.splice(index, 1);
+            persistOrders();
+            renderOrders();
+            if (removed) showToast(`Orden #${removed.id} eliminada`);
+        }
+
+        function mapOrderType(typeStr) {
+            if (!typeStr) return 'Pedido';
+            const lower = String(typeStr).toLowerCase();
+            if (lower.includes('delivery')) return 'Delivery';
+            if (lower.includes('pick') || lower.includes('take')) return 'Pick up';
+            if (lower.includes('table') || lower.includes('local') || lower.includes('dine')) return 'Local';
+            return typeStr;
+        }
+
+        function formatOrderTime(dateStr) {
+            if (!dateStr) return 'Reciente';
+            try {
+                const d = new Date(dateStr);
+                return d.toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' });
+            } catch {
+                return 'Reciente';
+            }
+        }
+
+        function formatBs(amount) {
+            if (isNaN(amount)) return '0,00';
+            return amount.toLocaleString('es-VE', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        function formatCleanBsAmount(amount) {
+            if (isNaN(amount)) return '0,00';
+            return amount.toFixed(2).replace('.', ',');
+        }
+
+        function cleanVenezuelanPhone(phone) {
+            if (!phone) return '';
+            let digits = String(phone).replace(/\D/g, '');
+            if (digits.startsWith('0') && digits.length === 11) {
+                digits = '58' + digits.substring(1);
+            } else if (digits.length === 10 && (digits.startsWith('4') || digits.startsWith('2'))) {
+                digits = '58' + digits;
+            }
+            return digits;
+        }
+
+        function getClientBaseUrl() {
+            if (PAGO_MOVIL_CONFIG.clientViewBaseUrl && PAGO_MOVIL_CONFIG.clientViewBaseUrl.trim()) {
+                const trimmed = PAGO_MOVIL_CONFIG.clientViewBaseUrl.trim();
+                return trimmed.endsWith('/') ? trimmed : trimmed + '/';
+            }
+            const cleanCurrent = window.location.href.split('?')[0].split('#')[0];
+            if (cleanCurrent.endsWith('index.html')) {
+                return cleanCurrent.slice(0, -'index.html'.length);
+            }
+            return cleanCurrent.endsWith('/') ? cleanCurrent : cleanCurrent + '/';
+        }
+
+        function buildShortPaymentLink({ usdAmount }) {
+            const bsTotal = usdAmount * currentBcvRate;
+            const cleanBsDot = isNaN(bsTotal) ? '0.00' : bsTotal.toFixed(2);
+            const base = getClientBaseUrl();
+            return `${base}#c=${encodeURIComponent(cleanBsDot)}`;
+        }
+
+        function buildWhatsAppMessage({ usdAmount }) {
+            const bsTotal = usdAmount * currentBcvRate;
+            const cleanAmount = formatCleanBsAmount(bsTotal);
+            const enlace = buildShortPaymentLink({ usdAmount });
+
+            return `Estos son los datos para el Pago Móvil:\n\n` +
+                   `Monto: Bs. ${cleanAmount}\n` +
+                   `Banco: ${obtenerTextoBanco()}\n` +
+                   `Cédula: ${PAGO_MOVIL_CONFIG.cedula}\n` +
+                   `Teléfono: ${PAGO_MOVIL_CONFIG.telefono}\n\n` +
+                   `*También puedes copiarlos más fácil aquí:*\n${enlace}`;
+        }
+
+        function updateQuickCalc() {
+            const usdVal = parseFloat(document.getElementById('quickUsdInput').value) || 0;
+            const bsVal = usdVal * currentBcvRate;
+            document.getElementById('quickBsResult').textContent = 'Bs. ' + formatBs(bsVal);
+        }
+
+        function copyQuickMessage() {
+            const usdVal = parseFloat(document.getElementById('quickUsdInput').value);
+            if (!usdVal || usdVal <= 0) {
+                showToast('Escribe primero el monto en dólares ($)', 'warning');
+                document.getElementById('quickUsdInput').focus();
+                return;
+            }
+            const msg = buildWhatsAppMessage({ usdAmount: usdVal });
+            copyToClipboard(msg);
+        }
+
+        function sendQuickWhatsAppLink() {
+            const usdVal = parseFloat(document.getElementById('quickUsdInput').value);
+            if (!usdVal || usdVal <= 0) {
+                showToast('Escribe primero el monto en dólares ($)', 'warning');
+                document.getElementById('quickUsdInput').focus();
+                return;
+            }
+            const phoneVal = document.getElementById('quickPhoneInput').value;
+            const msg = buildWhatsAppMessage({ usdAmount: usdVal });
+            openWhatsAppLink(phoneVal, msg);
+        }
+
+        function renderOrders() {
+            const container = document.getElementById('ordersContainer');
+
+            if (!ordersList || ordersList.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-slate-800/50 border border-slate-700/70 rounded-2xl p-8 text-center">
+                        <p class="text-slate-400 text-sm font-medium">No hay pedidos cargados en este momento.</p>
+                        <p class="text-slate-500 text-xs mt-1">Usa <strong>+ Nueva Orden</strong>, la <strong>Calculadora Rápida</strong> arriba o sincroniza desde la API.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = ordersList.map((order, index) => {
+                const bsTotal = order.usdAmount * currentBcvRate;
+                const formattedBs = formatBs(bsTotal);
+                const formattedUsd = order.usdAmount.toFixed(2);
+
+                let badgeStyle = 'bg-slate-700 text-slate-200';
+                if (order.type === 'Delivery') badgeStyle = 'bg-sky-500/20 text-sky-300 border border-sky-500/30';
+                if (order.type === 'Pick up') badgeStyle = 'bg-purple-500/20 text-purple-300 border border-purple-500/30';
+                if (order.type === 'Local') badgeStyle = 'bg-amber-500/20 text-amber-300 border border-amber-500/30';
+
+                return `
+                    <article class="bg-slate-800 border border-slate-700/90 rounded-2xl p-4 shadow-md hover:border-slate-600 transition">
+                        <div class="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-slate-700/70">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="font-extrabold text-white text-base">#${order.id}</span>
+                                    <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ${badgeStyle}">${order.type}</span>
+                                    <span class="text-xs text-slate-400">• ${order.timeAgo}</span>
+                                </div>
+                                <h3 class="font-bold text-slate-100 text-base mt-1">${order.customerName}</h3>
+                                <p class="text-xs text-slate-400 mt-0.5 truncate max-w-[240px] sm:max-w-xs">${order.itemsSummary}</p>
+                            </div>
+
+                            <div class="flex items-start gap-2 ml-auto sm:ml-0">
+                                <div class="text-right bg-slate-900/90 px-3.5 py-2 rounded-xl border border-slate-700/80">
+                                    <span class="text-xs font-medium text-slate-400 block">Ref: $${formattedUsd}</span>
+                                    <span class="text-xl sm:text-2xl font-extrabold text-emerald-400 tracking-tight">Bs. ${formattedBs}</span>
+                                </div>
+                                <button onclick="removeOrder(${index})" title="Quitar orden" class="text-slate-500 hover:text-rose-400 p-1.5 rounded-lg transition">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-3">
+                            <button onclick="handleOrderCopy(${index})" class="bg-slate-700 hover:bg-slate-600 active:scale-95 text-white font-semibold text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition">
+                                <i data-lucide="copy" class="w-4 h-4"></i>
+                                Copiar Texto
+                            </button>
+                            <button onclick="handleOrderWhatsAppLink(${index})" class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition shadow-md">
+                                <i data-lucide="message-circle" class="w-4 h-4"></i>
+                                WhatsApp Enlace
+                            </button>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function handleOrderCopy(index) {
+            const order = ordersList[index];
+            if (!order) return;
+            const msg = buildWhatsAppMessage({ usdAmount: order.usdAmount });
+            copyToClipboard(msg);
+        }
+
+        function handleOrderWhatsAppLink(index) {
+            const order = ordersList[index];
+            if (!order) return;
+            const msg = buildWhatsAppMessage({ usdAmount: order.usdAmount });
+            openWhatsAppLink('', msg);
+        }
+
+        function openWhatsAppLink(rawPhone, textMessage) {
+            const cleanPhone = cleanVenezuelanPhone(rawPhone);
+            const encodedText = encodeURIComponent(textMessage);
+            const waUrl = cleanPhone
+                ? `https://wa.me/${cleanPhone}?text=${encodedText}`
+                : `https://wa.me/?text=${encodedText}`;
+            window.open(waUrl, '_blank');
+        }
+
+        async function copyToClipboard(text, successMsg = '¡Mensaje copiado! Listo para pegar en WhatsApp.') {
+            if (navigator.clipboard && window.isSecureContext) {
+                try {
+                    await navigator.clipboard.writeText(text);
+                    showToast(successMsg);
+                    return;
+                } catch {
+                    // Continúa al respaldo con textarea
+                }
+            }
+
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg);
+            } catch {
+                showToast('No se pudo copiar automáticamente.', 'warning');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const bgClass = type === 'warning'
+                ? 'bg-amber-600 text-white border-amber-400'
+                : 'bg-emerald-600 text-white border-emerald-400';
+
+            const toast = document.createElement('div');
+            toast.className = `toast-enter px-4 py-2.5 rounded-xl border shadow-xl text-xs sm:text-sm font-semibold flex items-center gap-2 ${bgClass}`;
+            toast.textContent = message;
+
+            container.innerHTML = '';
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => {
+                    if (container.contains(toast)) container.removeChild(toast);
+                }, 300);
+            }, 3000);
+        }
+    </script>
 </body>
 </html>
