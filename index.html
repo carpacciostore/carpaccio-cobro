@@ -77,10 +77,10 @@
     }
 
     textarea {
-      min-height: 120px;
+      min-height: 140px;
       resize: vertical;
       font-size: 0.9rem;
-      line-height: 1.4;
+      line-height: 1.45;
     }
 
     .btn-row {
@@ -202,7 +202,7 @@
         id="monto-bs"
         type="text"
         inputmode="decimal"
-        placeholder="Ej. 12500"
+        placeholder="Ej. 11000"
         oninput="actualizarPreview()"
       />
 
@@ -284,7 +284,8 @@
       const enlace = construirEnlaceCliente();
 
       let texto =
-        `Hola, aquí tienes los datos de Pago Móvil por Bs. ${montoMostrado}\n` +
+        `Hola, aquí tienes los datos de Pago Móvil:\n\n` +
+        `Monto: Bs. ${montoMostrado}\n` +
         `Banco: ${PAGO_MOVIL_CONFIG.banco}\n` +
         `Cédula: ${PAGO_MOVIL_CONFIG.cedula}\n` +
         `Teléfono: ${PAGO_MOVIL_CONFIG.telefono}\n`;
