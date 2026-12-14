@@ -246,7 +246,7 @@
       <div class="fila-dato">
         <div class="fila-info">
           <span class="fila-label">Destino</span>
-          <span class="fila-valor" id="cliente-banco">Mercantil</span>
+          <span class="fila-valor" id="cliente-banco">0105 - Mercantil</span>
         </div>
         <button type="button" class="btn-copiar" onclick="copiarUno(this, 'banco')">Copiar</button>
       </div>
@@ -334,6 +334,7 @@
   <script>
     const PAGO_MOVIL_CONFIG = {
       banco: "Mercantil",
+      codigoBanco: "0105",
       cedula: "13872769",
       telefono: "04265204892",
       whatsappComercio: "584265204892",
@@ -355,6 +356,12 @@
       const num = parseFloat(valorNormalizado);
       if (Number.isNaN(num)) return "0";
       return String(num);
+    }
+
+    function obtenerTextoBanco() {
+      return PAGO_MOVIL_CONFIG.codigoBanco
+        ? `${PAGO_MOVIL_CONFIG.codigoBanco} - ${PAGO_MOVIL_CONFIG.banco}`
+        : PAGO_MOVIL_CONFIG.banco;
     }
 
     function construirEnlaceCliente() {
@@ -384,7 +391,7 @@
       let texto =
         `Hola, aquí tienes los datos de Pago Móvil:\n\n` +
         `Monto: Bs. ${montoMostrado}\n` +
-        `Banco: ${PAGO_MOVIL_CONFIG.banco}\n` +
+        `Banco: ${obtenerTextoBanco()}\n` +
         `Cédula: ${PAGO_MOVIL_CONFIG.cedula}\n` +
         `Teléfono: ${PAGO_MOVIL_CONFIG.telefono}\n`;
 
@@ -419,7 +426,7 @@
 
     async function copiarUno(boton, campo) {
       const mapa = {
-        banco: PAGO_MOVIL_CONFIG.banco,
+        banco: obtenerTextoBanco(),
         cedula: PAGO_MOVIL_CONFIG.cedula,
         telefono: PAGO_MOVIL_CONFIG.telefono,
         monto: montoNumericoCliente
@@ -442,7 +449,7 @@
     async function copiarTodosCliente() {
       const ref = document.getElementById("cliente-ref").textContent;
       let texto =
-        `Destino: ${PAGO_MOVIL_CONFIG.banco}\n` +
+        `Destino: ${obtenerTextoBanco()}\n` +
         `Cédula: ${PAGO_MOVIL_CONFIG.cedula}\n` +
         `Teléfono: ${PAGO_MOVIL_CONFIG.telefono}\n` +
         `Monto: Bs. ${montoNumericoCliente}`;
@@ -527,7 +534,7 @@
       document.getElementById("vista-cobro").classList.add("hidden");
       document.getElementById("vista-cliente").classList.remove("hidden");
 
-      document.getElementById("cliente-banco").textContent = PAGO_MOVIL_CONFIG.banco;
+      document.getElementById("cliente-banco").textContent = obtenerTextoBanco();
       document.getElementById("cliente-cedula").textContent = PAGO_MOVIL_CONFIG.cedula;
       document.getElementById("cliente-telefono").textContent = PAGO_MOVIL_CONFIG.telefono;
       document.getElementById("cliente-monto").textContent = `Bs. ${montoFormateado}`;
