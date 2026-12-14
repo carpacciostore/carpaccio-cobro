@@ -1088,13 +1088,11 @@
             openWhatsAppLink('', msg);
         }
 
-        function openWhatsAppLink(rawPhone, textMessage) {
-            const cleanPhone = cleanVenezuelanPhone(rawPhone);
-            const encodedText = encodeURIComponent(textMessage);
-            const waUrl = cleanPhone
-                ? `https://web.whatsapp.com/send?phone=${cleanPhone}&text=${encodedText}`
-                : `https://web.whatsapp.com/send?text=${encodedText}`;
-            window.open(waUrl, 'whatsapp_carpaccio');
+  function openWhatsAppLink(rawPhone, textMessage) {
+            copyToClipboard(
+                textMessage,
+                'Mensaje copiado. Ve a tu pestaña de WhatsApp y pégalo.'
+            );
         }
 
         async function copyToClipboard(text, successMsg = '¡Mensaje copiado! Listo para pegar en WhatsApp.') {
