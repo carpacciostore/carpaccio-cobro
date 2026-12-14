@@ -134,7 +134,7 @@
 
     .btn-principal {
       width: 100%;
-      margin-top: 18px;
+      margin-top: 22px;
       background: var(--dark-btn);
       color: var(--dark-btn-text);
       border: none;
@@ -180,7 +180,7 @@
     }
 
     textarea {
-      min-height: 120px;
+      min-height: 165px;
       resize: vertical;
       font-size: 0.9rem;
       line-height: 1.45;
@@ -240,12 +240,12 @@
   <div class="page-wrap">
     <!-- VISTA DEL CLIENTE -->
     <div id="vista-cliente" class="hidden">
-      <h1>Carpaccio Store</h1>
-      <p class="subtitle">Datos para tu Pago Móvil. Toca "Copiar" en cada campo.</p>
+      <h1>Paga a Carpaccio Store</h1>
+      <p class="subtitle">Copia cada dato en tu banco y realiza tu Pago Móvil.</p>
 
       <div class="fila-dato">
         <div class="fila-info">
-          <span class="fila-label">Banco</span>
+          <span class="fila-label">Destino</span>
           <span class="fila-valor" id="cliente-banco">Mercantil</span>
         </div>
         <button type="button" class="btn-copiar" onclick="copiarUno(this, 'banco')">Copiar</button>
@@ -277,17 +277,10 @@
 
       <div class="fila-dato hidden" id="cliente-ref-row">
         <div class="fila-info">
-          <span class="fila-label">Detalle</span>
+          <span class="fila-label">Detalle / Referencia</span>
           <span class="fila-valor" id="cliente-ref"></span>
         </div>
       </div>
-
-      <label for="ref-comprobante">N.º de referencia del pago (opcional)</label>
-      <input
-        id="ref-comprobante"
-        type="text"
-        placeholder="Ej. 00481923"
-      />
 
       <div class="acciones-secundarias">
         <button type="button" class="btn-copiar-todos" onclick="copiarTodosCliente()">Copiar todos</button>
@@ -311,7 +304,7 @@
         oninput="actualizarPreview()"
       />
 
-      <label for="telefono-cliente">Teléfono del cliente (opcional)</label>
+      <label for="telefono-cliente">Teléfono del cliente (opcional, para abrir WhatsApp directo)</label>
       <input
         id="telefono-cliente"
         type="tel"
@@ -339,10 +332,7 @@
   </div>
 
   <script>
-    // Cambia clientViewBaseUrl cuando tengas tu dominio o subruta de Carpaccio Store,
-    // por ejemplo: "https://pagos.carpacciostore.com/" o "https://carpacciostore.com/pago-movil/"
     const PAGO_MOVIL_CONFIG = {
-      marca: "Carpaccio Store",
       banco: "Mercantil",
       cedula: "13872769",
       telefono: "04265204892",
@@ -367,7 +357,6 @@
       return String(num);
     }
 
-    // Enlace más corto: usa hash (#c=...) para evitar cadenas largas con múltiples parámetros
     function construirEnlaceCliente() {
       const montoLimpio = formatearMontoLimpio(
         normalizarNumeroConPunto(document.getElementById("monto-bs").value)
@@ -393,15 +382,17 @@
       const enlace = construirEnlaceCliente();
 
       let texto =
-        `${PAGO_MOVIL_CONFIG.marca} — Pago Móvil\n` +
+        `Hola, aquí tienes los datos de Pago Móvil:\n\n` +
         `Monto: Bs. ${montoMostrado}\n` +
-        `${PAGO_MOVIL_CONFIG.banco} | CI ${PAGO_MOVIL_CONFIG.cedula} | ${PAGO_MOVIL_CONFIG.telefono}`;
+        `Banco: ${PAGO_MOVIL_CONFIG.banco}\n` +
+        `Cédula: ${PAGO_MOVIL_CONFIG.cedula}\n` +
+        `Teléfono: ${PAGO_MOVIL_CONFIG.telefono}\n`;
 
       if (ref) {
-        texto += `\nDetalle: ${ref}`;
+        texto += `Detalle: ${ref}\n`;
       }
 
-      texto += `\nPago rápido: ${enlace}`;
+      texto += `\nVer datos aquí:\n${enlace}`;
       document.getElementById("mensaje-whatsapp").value = texto;
     }
 
@@ -451,7 +442,7 @@
     async function copiarTodosCliente() {
       const ref = document.getElementById("cliente-ref").textContent;
       let texto =
-        `Banco: ${PAGO_MOVIL_CONFIG.banco}\n` +
+        `Destino: ${PAGO_MOVIL_CONFIG.banco}\n` +
         `Cédula: ${PAGO_MOVIL_CONFIG.cedula}\n` +
         `Teléfono: ${PAGO_MOVIL_CONFIG.telefono}\n` +
         `Monto: Bs. ${montoNumericoCliente}`;
@@ -463,17 +454,11 @@
     }
 
     function accionYaPague() {
-      const detalle = document.getElementById("cliente-ref").textContent;
-      const comp = document.getElementById("ref-comprobante").value.trim();
-
-      let aviso = `Hola ${PAGO_MOVIL_CONFIG.marca}, reporto Pago Móvil por Bs. ${montoNumericoCliente}.`;
-      if (comp) {
-        aviso += ` Ref: ${comp}.`;
+      const ref = document.getElementById("cliente-ref").textContent;
+      let aviso = `Hola Carpaccio Store, realicé el Pago Móvil por Bs. ${montoNumericoCliente}.`;
+      if (ref && !document.getElementById("cliente-ref-row").classList.contains("hidden")) {
+        aviso += ` Detalle: ${ref}.`;
       }
-      if (detalle && !document.getElementById("cliente-ref-row").classList.contains("hidden")) {
-        aviso += ` Detalle: ${detalle}.`;
-      }
-
       const url = `https://wa.me/${PAGO_MOVIL_CONFIG.whatsappComercio}?text=${encodeURIComponent(aviso)}`;
       window.open(url, "_blank", "noopener,noreferrer");
     }
@@ -511,7 +496,6 @@
     }
 
     function leerParametrosCliente() {
-      // Soporta tanto el formato corto (#c=monto|ref) como el anterior (?vista=cliente&bs=...&ref=...)
       if (window.location.hash && window.location.hash.startsWith("#c=")) {
         const raw = window.location.hash.slice(3);
         const [bsParte, refParte] = raw.split("|");
