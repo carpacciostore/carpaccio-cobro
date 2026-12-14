@@ -337,7 +337,7 @@
             cedula: "13872769",
             telefono: "04265204892",
             maxAgeMinutes: 45,
-            clientViewBaseUrl: "https://rodolfo01mar.github.io/carpaccio-cobro/"
+            clientViewBaseUrl: "https://carpacciostore.github.io/carpaccio-cobro/"
         };
 
         const STORAGE_KEYS = {
@@ -947,11 +947,11 @@
             const cleanAmount = formatCleanBsAmount(bsTotal);
             const enlace = buildShortPaymentLink({ usdAmount });
 
-            return `Estos son los datos para el Pago Móvil:\n\n` +
-                   `Monto: Bs. ${cleanAmount}\n` +
-                   `Banco: ${obtenerTextoBanco()}\n` +
-                   `Cédula: ${PAGO_MOVIL_CONFIG.cedula}\n` +
-                   `Teléfono: ${PAGO_MOVIL_CONFIG.telefono}\n\n` +
+            return `*Estos son los datos para el Pago Móvil:*\n\n` +
+                   `💵 Bs. ${cleanAmount}\n` +
+                   `🏦 ${obtenerTextoBanco()}\n` +
+                   `🪪 ${PAGO_MOVIL_CONFIG.cedula}\n` +
+                   `📱 ${PAGO_MOVIL_CONFIG.telefono}\n\n` +
                    `*También puedes copiarlos más fácil aquí:*\n${enlace}`;
         }
 
