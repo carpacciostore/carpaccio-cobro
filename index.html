@@ -12,10 +12,8 @@
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #22c55e;
-      --accent-hover: #16a34a;
       --wa: #25d366;
       --border: #334155;
-      --danger: #ef4444;
     }
 
     * {
@@ -159,14 +157,7 @@
       font-weight: 800;
       color: #4ade80;
       text-align: center;
-      margin: 10px 0 4px;
-    }
-
-    .vigencia {
-      text-align: center;
-      color: var(--muted);
-      font-size: 0.85rem;
-      margin-bottom: 10px;
+      margin: 6px 0 12px;
     }
 
     .toast {
@@ -190,8 +181,7 @@
       <p class="subtitle">Carpaccio Store</p>
 
       <div class="box">
-        <div class="vigencia" id="cliente-vigencia"></div>
-        <div class="monto-destacado" id="cliente-monto">Bs. 0.00</div>
+        <div class="monto-destacado" id="cliente-monto">Bs. 0</div>
         <div class="dato"><span>Banco</span><span id="cliente-banco"></span></div>
         <div class="dato"><span>Cédula / RIF</span><span id="cliente-cedula"></span></div>
         <div class="dato"><span>Teléfono</span><span id="cliente-telefono"></span></div>
@@ -212,7 +202,7 @@
         id="monto-bs"
         type="text"
         inputmode="decimal"
-        placeholder="Ej. 1250.50"
+        placeholder="Ej. 12500"
         oninput="actualizarPreview()"
       />
 
@@ -248,7 +238,6 @@
       banco: "Mercantil",
       cedula: "13872769",
       telefono: "04265204892",
-      maxAgeMinutes: 45,
       clientViewBaseUrl: "https://rodolfo01mar.github.io/carpaccio-cobro/"
     };
 
@@ -260,16 +249,17 @@
       return partes[0] + "." + partes.slice(1).join("");
     }
 
-    function formatearMonto(valorNormalizado) {
+    function formatearMontoLimpio(valorNormalizado) {
+      if (!valorNormalizado) return "0";
       const num = parseFloat(valorNormalizado);
-      if (Number.isNaN(num)) return "0.00";
-      return num.toFixed(2);
+      if (Number.isNaN(num)) return "0";
+      return String(num);
     }
 
     function construirEnlaceCliente() {
       const montoSanitizado = normalizarNumeroConPunto(document.getElementById("monto-bs").value);
+      const montoLimpio = formatearMontoLimpio(montoSanitizado);
       const ref = document.getElementById("referencia-pedido").value.trim();
-      const ts = Date.now();
 
       const base = PAGO_MOVIL_CONFIG.clientViewBaseUrl.endsWith("/")
         ? PAGO_MOVIL_CONFIG.clientViewBaseUrl
@@ -277,8 +267,7 @@
 
       const params = new URLSearchParams({
         vista: "cliente",
-        bs: montoSanitizado || "0.00",
-        ts: String(ts)
+        bs: montoLimpio
       });
 
       if (ref) {
@@ -290,12 +279,12 @@
 
     function actualizarPreview() {
       const montoSanitizado = normalizarNumeroConPunto(document.getElementById("monto-bs").value);
-      const montoMostrado = formatearMonto(montoSanitizado);
+      const montoMostrado = formatearMontoLimpio(montoSanitizado);
       const ref = document.getElementById("referencia-pedido").value.trim();
       const enlace = construirEnlaceCliente();
 
       let texto =
-        `Hola, aquí tienes los datos de Pago Móvil por Bs. ${montoMostrado}:\n` +
+        `Hola, aquí tienes los datos de Pago Móvil por Bs. ${montoMostrado}\n` +
         `Banco: ${PAGO_MOVIL_CONFIG.banco}\n` +
         `Cédula: ${PAGO_MOVIL_CONFIG.cedula}\n` +
         `Teléfono: ${PAGO_MOVIL_CONFIG.telefono}\n`;
@@ -360,10 +349,9 @@
 
     function inicializarVistaCliente() {
       const params = new URLSearchParams(window.location.search);
-      const montoSanitizado = normalizarNumeroConPunto(params.get("bs") || "0.00");
-      const montoFormateado = formatearMonto(montoSanitizado);
+      const montoSanitizado = normalizarNumeroConPunto(params.get("bs") || "0");
+      const montoFormateado = formatearMontoLimpio(montoSanitizado);
       const ref = (params.get("ref") || "").trim();
-      const ts = parseInt(params.get("ts") || "0", 10);
 
       document.getElementById("vista-cobro").classList.add("hidden");
       document.getElementById("vista-cliente").classList.remove("hidden");
@@ -377,19 +365,6 @@
         document.getElementById("cliente-ref").textContent = ref;
       } else {
         document.getElementById("cliente-ref-row").classList.add("hidden");
-      }
-
-      const vigenciaEl = document.getElementById("cliente-vigencia");
-      if (ts > 0) {
-        const minutosTranscurridos = Math.floor((Date.now() - ts) / 60000);
-        if (minutosTranscurridos > PAGO_MOVIL_CONFIG.maxAgeMinutes) {
-          vigenciaEl.textContent = `Enlace generado hace ${minutosTranscurridos} min (vigencia sugerida: ${PAGO_MOVIL_CONFIG.maxAgeMinutes} min)`;
-          vigenciaEl.style.color = "#f87171";
-        } else {
-          vigenciaEl.textContent = `Vigente por ${PAGO_MOVIL_CONFIG.maxAgeMinutes} minutos`;
-        }
-      } else {
-        vigenciaEl.textContent = `Vigente por ${PAGO_MOVIL_CONFIG.maxAgeMinutes} minutos`;
       }
     }
 
@@ -418,4 +393,3 @@
   </script>
 </body>
 </html>
-
