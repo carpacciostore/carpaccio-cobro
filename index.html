@@ -1088,13 +1088,27 @@
             openWhatsAppLink('', msg);
         }
 
- function openWhatsAppLink(rawPhone, textMessage) {
-    const cleanPhone = cleanVenezuelanPhone(rawPhone);
-    const encodedText = encodeURIComponent(textMessage);
-    const waUrl = cleanPhone
-        ? `https://wa.me/${cleanPhone}?text=${encodedText}`
-        : `https://wa.me/?text=${encodedText}`;
-    window.open(waUrl, '_blank');
+function isMobileOrTouchDevice() {
+    const hasTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+    const mobileUA = /Android|iPhone|iPad|iPod|Mobile|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+    return Boolean(mobileUA || (hasTouch && window.innerWidth < 1024));
+}
+
+function openWhatsAppLink(rawPhone, textMessage) {
+    if (isMobileOrTouchDevice()) {
+        const cleanPhone = cleanVenezuelanPhone(rawPhone);
+        const encodedText = encodeURIComponent(textMessage);
+        const waUrl = cleanPhone
+            ? `https://wa.me/${cleanPhone}?text=${encodedText}`
+            : `https://wa.me/?text=${encodedText}`;
+        window.open(waUrl, '_blank');
+        return;
+    }
+
+    copyToClipboard(
+        textMessage,
+        'Datos copiados al portapapeles (modo PC).'
+    );
 }
 
         async function copyToClipboard(text, successMsg = '¡Mensaje copiado! Listo para pegar en WhatsApp.') {
