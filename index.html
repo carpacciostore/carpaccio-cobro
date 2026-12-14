@@ -1,1 +1,421 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Carpaccio Cobro — Pago Móvil</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0f172a;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --accent-hover: #16a34a;
+      --wa: #25d366;
+      --border: #334155;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 460px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.35rem;
+    }
+
+    .subtitle {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      margin-top: 12px;
+    }
+
+    input, textarea {
+      width: 100%;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 1rem;
+      outline: none;
+    }
+
+    input:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+
+    textarea {
+      min-height: 120px;
+      resize: vertical;
+      font-size: 0.9rem;
+      line-height: 1.4;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 13px 14px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #052e16;
+      background: var(--accent);
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .btn-wa {
+      background: var(--wa);
+      color: #052e16;
+    }
+
+    .btn-secondary {
+      background: #334155;
+      color: var(--text);
+    }
+
+    .btn-full {
+      width: 100%;
+      margin-top: 12px;
+    }
+
+    .box {
+      margin-top: 16px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .dato {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+      font-size: 0.95rem;
+    }
+
+    .dato:last-child {
+      border-bottom: none;
+    }
+
+    .dato span:first-child {
+      color: var(--muted);
+    }
+
+    .dato span:last-child {
+      font-weight: 700;
+      text-align: right;
+      word-break: break-word;
+    }
+
+    .monto-destacado {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #4ade80;
+      text-align: center;
+      margin: 10px 0 4px;
+    }
+
+    .vigencia {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-bottom: 10px;
+    }
+
+    .toast {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 0.88rem;
+      color: #4ade80;
+      min-height: 20px;
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- VISTA DEL CLIENTE (?vista=cliente) -->
+    <div id="vista-cliente" class="hidden">
+      <h1>Datos de Pago Móvil</h1>
+      <p class="subtitle">Carpaccio Store</p>
+
+      <div class="box">
+        <div class="vigencia" id="cliente-vigencia"></div>
+        <div class="monto-destacado" id="cliente-monto">Bs. 0.00</div>
+        <div class="dato"><span>Banco</span><span id="cliente-banco"></span></div>
+        <div class="dato"><span>Cédula / RIF</span><span id="cliente-cedula"></span></div>
+        <div class="dato"><span>Teléfono</span><span id="cliente-telefono"></span></div>
+        <div class="dato" id="cliente-ref-row"><span>Referencia / Pedido</span><span id="cliente-ref"></span></div>
+      </div>
+
+      <button class="btn-full" onclick="copiarDatosCliente()">Copiar datos para pagar</button>
+      <div class="toast" id="toast-cliente"></div>
+    </div>
+
+    <!-- VISTA DE COBRO / CALCULADORA -->
+    <div id="vista-cobro">
+      <h1>Carpaccio Cobro</h1>
+      <p class="subtitle">Genera el enlace de Pago Móvil para WhatsApp</p>
+
+      <label for="monto-bs">Monto en Bolívares (Bs.)</label>
+      <input
+        id="monto-bs"
+        type="text"
+        inputmode="decimal"
+        placeholder="Ej. 1250.50"
+        oninput="actualizarPreview()"
+      />
+
+      <label for="telefono-cliente">Teléfono del cliente (opcional, para abrir WhatsApp directo)</label>
+      <input
+        id="telefono-cliente"
+        type="tel"
+        placeholder="Ej. 04121234567"
+      />
+
+      <label for="referencia-pedido">Nota o referencia (opcional)</label>
+      <input
+        id="referencia-pedido"
+        type="text"
+        placeholder="Ej. Pedido delivery"
+        oninput="actualizarPreview()"
+      />
+
+      <label for="mensaje-whatsapp">Mensaje listo para enviar</label>
+      <textarea id="mensaje-whatsapp"></textarea>
+
+      <div class="btn-row">
+        <button class="btn-secondary" onclick="copiarEnlace()">Copiar enlace</button>
+        <button class="btn-wa" onclick="enviarWhatsApp()">WhatsApp Enlace</button>
+      </div>
+
+      <div class="toast" id="toast-cobro"></div>
+    </div>
+  </div>
+
+  <script>
+    const PAGO_MOVIL_CONFIG = {
+      banco: "Mercantil",
+      cedula: "13872769",
+      telefono: "04265204892",
+      maxAgeMinutes: 45,
+      clientViewBaseUrl: "https://rodolfo01mar.github.io/carpaccio-cobro/"
+    };
+
+    function normalizarNumeroConPunto(valor) {
+      if (!valor) return "";
+      const limpio = String(valor).trim().replace(/,/g, ".").replace(/[^0-9.]/g, "");
+      const partes = limpio.split(".");
+      if (partes.length <= 1) return partes[0];
+      return partes[0] + "." + partes.slice(1).join("");
+    }
+
+    function formatearMonto(valorNormalizado) {
+      const num = parseFloat(valorNormalizado);
+      if (Number.isNaN(num)) return "0.00";
+      return num.toFixed(2);
+    }
+
+    function construirEnlaceCliente() {
+      const montoSanitizado = normalizarNumeroConPunto(document.getElementById("monto-bs").value);
+      const ref = document.getElementById("referencia-pedido").value.trim();
+      const ts = Date.now();
+
+      const base = PAGO_MOVIL_CONFIG.clientViewBaseUrl.endsWith("/")
+        ? PAGO_MOVIL_CONFIG.clientViewBaseUrl
+        : PAGO_MOVIL_CONFIG.clientViewBaseUrl + "/";
+
+      const params = new URLSearchParams({
+        vista: "cliente",
+        bs: montoSanitizado || "0.00",
+        ts: String(ts)
+      });
+
+      if (ref) {
+        params.set("ref", ref);
+      }
+
+      return `${base}?${params.toString()}`;
+    }
+
+    function actualizarPreview() {
+      const montoSanitizado = normalizarNumeroConPunto(document.getElementById("monto-bs").value);
+      const montoMostrado = formatearMonto(montoSanitizado);
+      const ref = document.getElementById("referencia-pedido").value.trim();
+      const enlace = construirEnlaceCliente();
+
+      let texto =
+        `Hola, aquí tienes los datos de Pago Móvil por Bs. ${montoMostrado}:\n` +
+        `Banco: ${PAGO_MOVIL_CONFIG.banco}\n` +
+        `Cédula: ${PAGO_MOVIL_CONFIG.cedula}\n` +
+        `Teléfono: ${PAGO_MOVIL_CONFIG.telefono}\n`;
+
+      if (ref) {
+        texto += `Detalle: ${ref}\n`;
+      }
+
+      texto += `\nVer datos aquí:\n${enlace}`;
+      document.getElementById("mensaje-whatsapp").value = texto;
+    }
+
+    function mostrarToast(id, msg) {
+      const el = document.getElementById(id);
+      el.textContent = msg;
+      setTimeout(() => {
+        if (el.textContent === msg) el.textContent = "";
+      }, 3000);
+    }
+
+    async function copiarTexto(texto, toastId, mensajeExito) {
+      try {
+        await navigator.clipboard.writeText(texto);
+        mostrarToast(toastId, mensajeExito);
+      } catch {
+        const temp = document.createElement("textarea");
+        temp.value = texto;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand("copy");
+        document.body.removeChild(temp);
+        mostrarToast(toastId, mensajeExito);
+      }
+    }
+
+    function copiarEnlace() {
+      const enlace = construirEnlaceCliente();
+      copiarTexto(enlace, "toast-cobro", "Enlace copiado");
+    }
+
+    function normalizarTelefonoWhatsApp(tel) {
+      let digitos = String(tel || "").replace(/\D/g, "");
+      if (!digitos) return "";
+      if (digitos.startsWith("0")) {
+        digitos = "58" + digitos.slice(1);
+      } else if (!digitos.startsWith("58") && digitos.length === 10) {
+        digitos = "58" + digitos;
+      }
+      return digitos;
+    }
+
+    function enviarWhatsApp() {
+      actualizarPreview();
+      const mensaje = document.getElementById("mensaje-whatsapp").value;
+      const telWA = normalizarTelefonoWhatsApp(document.getElementById("telefono-cliente").value);
+      const encoded = encodeURIComponent(mensaje);
+      const url = telWA
+        ? `https://wa.me/${telWA}?text=${encoded}`
+        : `https://wa.me/?text=${encoded}`;
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+
+    function inicializarVistaCliente() {
+      const params = new URLSearchParams(window.location.search);
+      const montoSanitizado = normalizarNumeroConPunto(params.get("bs") || "0.00");
+      const montoFormateado = formatearMonto(montoSanitizado);
+      const ref = (params.get("ref") || "").trim();
+      const ts = parseInt(params.get("ts") || "0", 10);
+
+      document.getElementById("vista-cobro").classList.add("hidden");
+      document.getElementById("vista-cliente").classList.remove("hidden");
+
+      document.getElementById("cliente-monto").textContent = `Bs. ${montoFormateado}`;
+      document.getElementById("cliente-banco").textContent = PAGO_MOVIL_CONFIG.banco;
+      document.getElementById("cliente-cedula").textContent = PAGO_MOVIL_CONFIG.cedula;
+      document.getElementById("cliente-telefono").textContent = PAGO_MOVIL_CONFIG.telefono;
+
+      if (ref) {
+        document.getElementById("cliente-ref").textContent = ref;
+      } else {
+        document.getElementById("cliente-ref-row").classList.add("hidden");
+      }
+
+      const vigenciaEl = document.getElementById("cliente-vigencia");
+      if (ts > 0) {
+        const minutosTranscurridos = Math.floor((Date.now() - ts) / 60000);
+        if (minutosTranscurridos > PAGO_MOVIL_CONFIG.maxAgeMinutes) {
+          vigenciaEl.textContent = `Enlace generado hace ${minutosTranscurridos} min (vigencia sugerida: ${PAGO_MOVIL_CONFIG.maxAgeMinutes} min)`;
+          vigenciaEl.style.color = "#f87171";
+        } else {
+          vigenciaEl.textContent = `Vigente por ${PAGO_MOVIL_CONFIG.maxAgeMinutes} minutos`;
+        }
+      } else {
+        vigenciaEl.textContent = `Vigente por ${PAGO_MOVIL_CONFIG.maxAgeMinutes} minutos`;
+      }
+    }
+
+    function copiarDatosCliente() {
+      const monto = document.getElementById("cliente-monto").textContent;
+      const ref = document.getElementById("cliente-ref").textContent;
+      let texto =
+        `Monto: ${monto}\n` +
+        `Banco: ${PAGO_MOVIL_CONFIG.banco}\n` +
+        `Cédula: ${PAGO_MOVIL_CONFIG.cedula}\n` +
+        `Teléfono: ${PAGO_MOVIL_CONFIG.telefono}`;
+      if (ref && !document.getElementById("cliente-ref-row").classList.contains("hidden")) {
+        texto += `\nDetalle: ${ref}`;
+      }
+      copiarTexto(texto, "toast-cliente", "Datos copiados");
+    }
+
+    (function init() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("vista") === "cliente") {
+        inicializarVistaCliente();
+      } else {
+        actualizarPreview();
+      }
+    })();
+  </script>
+</body>
+</html>
 
