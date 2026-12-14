@@ -974,10 +974,10 @@
             const enlace = buildShortPaymentLink({ usdAmount });
 
             return `*Estos son los datos para el Pago Móvil:*\n\n` +
-                   `💵 Bs. ${cleanAmount}\n` +
-                   `🏦 ${obtenerTextoBanco()}\n` +
-                   `🪪 ${PAGO_MOVIL_CONFIG.cedula}\n` +
-                   `📱 ${PAGO_MOVIL_CONFIG.telefono}\n\n` +
+                   `\u{1F4B5} Bs. ${cleanAmount}\n` +
+                   `\u{1F3E6} ${obtenerTextoBanco()}\n` +
+                   `\u{1FAA4} ${PAGO_MOVIL_CONFIG.cedula}\n` +
+                   `\u{1F4F1} ${PAGO_MOVIL_CONFIG.telefono}\n\n` +
                    `*También puedes copiarlos más fácil aquí:*\n${enlace}`;
         }
 
@@ -1092,9 +1092,9 @@
             const cleanPhone = cleanVenezuelanPhone(rawPhone);
             const encodedText = encodeURIComponent(textMessage);
             const waUrl = cleanPhone
-                ? `https://wa.me/${cleanPhone}?text=${encodedText}`
-                : `https://wa.me/?text=${encodedText}`;
-            window.open(waUrl, '_blank');
+                ? `https://web.whatsapp.com/send?phone=${cleanPhone}&text=${encodedText}`
+                : `https://web.whatsapp.com/send?text=${encodedText}`;
+            window.open(waUrl, 'whatsapp_carpaccio');
         }
 
         async function copyToClipboard(text, successMsg = '¡Mensaje copiado! Listo para pegar en WhatsApp.') {
