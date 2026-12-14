@@ -846,10 +846,14 @@
                     alertBox.classList.add('hidden');
                     ordersList = items.map(order => {
                         const rawName = order.client?.name || order.customer?.name || order.customer_name || 'Cliente';
-                        const totalUsd = parseFloat(order.total || order.amount || order.grand_total || 0);
+                        const baseUsd = parseFloat(order.total || order.amount || order.grand_total || 0) || 0;
+                        const tipUsd = parseFloat(order.total_tips || order.tip || order.tip_amount || 0) || 0;
+                        const totalUsd = Number((baseUsd + tipUsd).toFixed(2));
+
                         const orderNum = order.daily_id ?? order.code ?? order.order_number ?? order.id ?? 'S/N';
                         const deliveryType = mapOrderType(order.service_type || order.type || order.delivery_type || order.modality);
                         const areaLabel = order.address?.area ? ` • ${order.address.area}` : '';
+                        const tipLabel = tipUsd > 0 ? ` • Propina: $${tipUsd.toFixed(2)}` : '';
 
                         return {
                             id: String(orderNum),
@@ -857,7 +861,7 @@
                             type: deliveryType,
                             timeAgo: formatOrderTime(order.created_at),
                             usdAmount: totalUsd,
-                            itemsSummary: `${order.notes || 'Pedido OlaClick'}${areaLabel}`
+                            itemsSummary: `${order.notes || 'Pedido OlaClick'}${areaLabel}${tipLabel}`
                         };
                     });
                     persistOrders();
