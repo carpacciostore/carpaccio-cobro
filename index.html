@@ -636,50 +636,82 @@
             const dot = document.getElementById('bcvStatusDot');
             btn.classList.add('animate-spin');
 
-            try {
-                const response = await fetch('https://ve.dolarapi.com/v1/dolares/oficial');
-                if (!response.ok) throw new Error('Fallo fuente principal');
-                const data = await response.json();
+            const bust = `_ts=${Date.now()}`;
+            const fetchOpts = { cache: 'no-store', headers: { 'Accept': 'application/json' } };
 
-                if (data && data.promedio) {
-                    currentBcvRate = parseFloat(data.promedio);
-                    localStorage.setItem(STORAGE_KEYS.bcv, currentBcvRate);
-                    dot.classList.remove('bg-amber-400');
-                    dot.classList.add('bg-emerald-400');
-                    updateRateDisplay('En vivo (BCV)');
-                    if (showNotification) showToast('Tasa BCV actualizada: Bs. ' + formatBs(currentBcvRate));
-                } else {
-                    throw new Error('Formato inesperado');
+            const sources = [
+                {
+                    label: 'En vivo (BCV)',
+                    url: `https://ve.dolarapi.com/v1/dolares/oficial?${bust}`,
+                    parse: (data) => {
+                        const val = parseFloat(data?.promedio ?? data?.venta ?? data?.compra);
+                        return !isNaN(val) && val > 0 ? { rate: val, fecha: data?.fechaActualizacion } : null;
+                    }
+                },
+                {
+                    label: 'En vivo (BCV Alt)',
+                    url: `https://pydolarve.org/api/v1/dollar?page=bcv&${bust}`,
+                    parse: (data) => {
+                        const monitor = data?.monitors?.usd;
+                        const val = parseFloat(monitor?.price);
+                        return !isNaN(val) && val > 0 ? { rate: val, fecha: monitor?.last_update } : null;
+                    }
                 }
-            } catch (err) {
+            ];
+
+            let updated = false;
+
+            for (const src of sources) {
                 try {
-                    const resBackup = await fetch('https://pydolarve.org/api/v1/dollar?page=bcv');
-                    const dataBackup = await resBackup.json();
-                    const usdRate = dataBackup?.monitors?.usd?.price;
-                    if (usdRate) {
-                        currentBcvRate = parseFloat(usdRate);
-                        localStorage.setItem(STORAGE_KEYS.bcv, currentBcvRate);
+                    const response = await fetch(src.url, fetchOpts);
+                    if (!response.ok) continue;
+                    const data = await response.json();
+                    const parsed = src.parse(data);
+
+                    if (parsed && parsed.rate > 0) {
+                        const previousRate = currentBcvRate;
+                        currentBcvRate = parsed.rate;
+                        localStorage.setItem(STORAGE_KEYS.bcv, String(currentBcvRate));
+
                         dot.classList.remove('bg-amber-400');
                         dot.classList.add('bg-emerald-400');
-                        updateRateDisplay('En vivo (Respaldo BCV)');
-                        if (showNotification) showToast('Tasa BCV actualizada: Bs. ' + formatBs(currentBcvRate));
-                    } else {
-                        throw new Error('Sin datos en respaldo');
+                        updateRateDisplay(src.label);
+
+                        if (showNotification) {
+                            const msg = previousRate && previousRate !== currentBcvRate
+                                ? `Tasa actualizada: Bs. ${formatBs(currentBcvRate)} (antes Bs. ${formatBs(previousRate)})`
+                                : `Tasa BCV actualizada: Bs. ${formatBs(currentBcvRate)}`;
+                            showToast(msg);
+                        }
+                        updated = true;
+                        break;
                     }
-                } catch (backupErr) {
-                    const cachedRate = localStorage.getItem(STORAGE_KEYS.bcv);
-                    currentBcvRate = cachedRate ? parseFloat(cachedRate) : 939.32;
-                    dot.classList.remove('bg-emerald-400');
-                    dot.classList.add('bg-amber-400');
-                    updateRateDisplay('Tasa en caché (Verificar)');
-                    showToast('Sin conexión al BCV. Usando última tasa guardada.', 'warning');
+                } catch (err) {
+                    console.warn(`Fallo en fuente ${src.label}:`, err);
                 }
-            } finally {
-                btn.classList.remove('animate-spin');
-                updateQuickCalc();
-                renderOrders();
             }
+
+            if (!updated) {
+                const cachedRate = parseFloat(localStorage.getItem(STORAGE_KEYS.bcv) || '0');
+                currentBcvRate = cachedRate > 0 ? cachedRate : 939.32;
+                dot.classList.remove('bg-emerald-400');
+                dot.classList.add('bg-amber-400');
+                updateRateDisplay('Tasa en caché (Verificar)');
+                if (showNotification) {
+                    showToast('No se pudo consultar una tasa nueva. Revisa conexión o ajusta manualmente.', 'warning');
+                }
+            }
+
+            btn.classList.remove('animate-spin');
+            updateQuickCalc();
+            renderOrders();
         }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && !parseClientRoute().active) {
+                fetchBCVRate(false);
+            }
+        });
 
         function updateRateDisplay(sourceLabel) {
             document.getElementById('bcvRateDisplay').textContent = 'Bs. ' + formatBs(currentBcvRate);
