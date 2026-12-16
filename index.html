@@ -378,6 +378,7 @@
 
         const usedNoncesInSession = new Set();
         let currentBcvRate = 0;
+        let currentBcvFechaValor = '';
         let ordersList = [];
         let clienteMontoRaw = "0";
 
@@ -641,11 +642,21 @@
 
             const sources = [
                 {
-                    label: 'En vivo (BCV)',
+                    label: 'BCV Oficial',
+                    url: `https://raw.githubusercontent.com/rodolfo01mar/carpaccio-cobro/bcv-data/bcv.json?${bust}`,
+                    parse: (data) => {
+                        const val = parseFloat(data?.rate);
+                        return !isNaN(val) && val > 0
+                            ? { rate: val, fecha: (data?.fechaValor || '').trim() }
+                            : null;
+                    }
+                },
+                {
+                    label: 'En vivo (DolarApi)',
                     url: `https://ve.dolarapi.com/v1/dolares/oficial?${bust}`,
                     parse: (data) => {
                         const val = parseFloat(data?.promedio ?? data?.venta ?? data?.compra);
-                        return !isNaN(val) && val > 0 ? { rate: val, fecha: data?.fechaActualizacion } : null;
+                        return !isNaN(val) && val > 0 ? { rate: val, fecha: '' } : null;
                     }
                 },
                 {
@@ -654,7 +665,7 @@
                     parse: (data) => {
                         const monitor = data?.monitors?.usd;
                         const val = parseFloat(monitor?.price);
-                        return !isNaN(val) && val > 0 ? { rate: val, fecha: monitor?.last_update } : null;
+                        return !isNaN(val) && val > 0 ? { rate: val, fecha: '' } : null;
                     }
                 }
             ];
@@ -671,11 +682,12 @@
                     if (parsed && parsed.rate > 0) {
                         const previousRate = currentBcvRate;
                         currentBcvRate = parsed.rate;
+                        currentBcvFechaValor = parsed.fecha || '';
                         localStorage.setItem(STORAGE_KEYS.bcv, String(currentBcvRate));
 
                         dot.classList.remove('bg-amber-400');
                         dot.classList.add('bg-emerald-400');
-                        updateRateDisplay(src.label);
+                        updateRateDisplay(src.label, currentBcvFechaValor);
 
                         if (showNotification) {
                             const msg = previousRate && previousRate !== currentBcvRate
@@ -696,7 +708,7 @@
                 currentBcvRate = cachedRate > 0 ? cachedRate : 939.32;
                 dot.classList.remove('bg-emerald-400');
                 dot.classList.add('bg-amber-400');
-                updateRateDisplay('Tasa en caché (Verificar)');
+                updateRateDisplay('Tasa en caché (Verificar)', '');
                 if (showNotification) {
                     showToast('No se pudo consultar una tasa nueva. Revisa conexión o ajusta manualmente.', 'warning');
                 }
@@ -713,11 +725,12 @@
             }
         });
 
-        function updateRateDisplay(sourceLabel) {
+        function updateRateDisplay(sourceLabel, fechaValor = '') {
             document.getElementById('bcvRateDisplay').textContent = 'Bs. ' + formatBs(currentBcvRate);
             const now = new Date();
             const timeStr = now.toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' });
-            document.getElementById('bcvUpdatedTime').textContent = `${sourceLabel} • ${timeStr}`;
+            const fechaPart = fechaValor ? ` • ${fechaValor}` : '';
+            document.getElementById('bcvUpdatedTime').textContent = `${sourceLabel}${fechaPart} (${timeStr})`;
         }
 
         function openEditRateModal() {
