@@ -691,8 +691,8 @@
 
                         if (showNotification) {
                             const msg = previousRate && previousRate !== currentBcvRate
-                                ? `Tasa actualizada: Bs. ${formatBs(currentBcvRate)} (antes Bs. ${formatBs(previousRate)})`
-                                : `Tasa BCV actualizada: Bs. ${formatBs(currentBcvRate)}`;
+                                ? `Tasa actualizada: Bs. ${formatBs(currentBcvRate, 4)} (antes Bs. ${formatBs(previousRate, 4)})`
+                                : `Tasa BCV actualizada: Bs. ${formatBs(currentBcvRate, 4)}`;
                             showToast(msg);
                         }
                         updated = true;
@@ -726,7 +726,7 @@
         });
 
         function updateRateDisplay(sourceLabel, fechaValor = '') {
-            document.getElementById('bcvRateDisplay').textContent = 'Bs. ' + formatBs(currentBcvRate);
+            document.getElementById('bcvRateDisplay').textContent = 'Bs. ' + formatBs(currentBcvRate, 4);
             const now = new Date();
             const timeStr = now.toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' });
             const fechaPart = fechaValor ? ` • ${fechaValor}` : '';
@@ -754,7 +754,7 @@
             updateQuickCalc();
             renderOrders();
             closeEditRateModal();
-            showToast('Tasa fijada en Bs. ' + formatBs(currentBcvRate));
+            showToast('Tasa fijada en Bs. ' + formatBs(currentBcvRate, 4));
         }
 
         function revealApiConfig() {
@@ -995,17 +995,20 @@
             }
         }
 
-        function formatBs(amount) {
-            if (isNaN(amount)) return '0,00';
+        function formatBs(amount, decimals = 2) {
+            if (isNaN(amount)) return (0).toLocaleString('es-VE', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            });
             return amount.toLocaleString('es-VE', {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
             });
         }
 
-        function formatCleanBsAmount(amount) {
-            if (isNaN(amount)) return '0,00';
-            return amount.toFixed(2).replace('.', ',');
+        function formatCleanBsAmount(amount, decimals = 2) {
+            if (isNaN(amount)) return (0).toFixed(decimals).replace('.', ',');
+            return amount.toFixed(decimals).replace('.', ',');
         }
 
         function cleanVenezuelanPhone(phone) {
