@@ -407,7 +407,10 @@
     function isClosedOcStatus(rawOrder) {
       const statusVal = String(
         rawOrder.status ??
+        rawOrder.statusLabel ??
+        rawOrder.status_label ??
         rawOrder.order_status ??
+        rawOrder.current_status ??
         rawOrder.state ??
         rawOrder.fulfillment_status ??
         ''
@@ -415,16 +418,31 @@
       if (rawOrder.closed === true || rawOrder.is_closed === true || rawOrder.archived === true || rawOrder.completed === true) {
         return true;
       }
-      return ['closed', 'cerrado', 'completed', 'completado', 'delivered', 'entregado', 'cancelled', 'cancelado', 'canceled', 'finished', 'finalizado', 'archived'].some(tag => statusVal.includes(tag));
+      if (rawOrder.closedAt || rawOrder.closed_at || rawOrder.finishedAt || rawOrder.finished_at || rawOrder.deliveredAt || rawOrder.delivered_at) {
+        return true;
+      }
+      return [
+        'closed', 'cerrado', 'cerrada',
+        'completed', 'completado', 'completada',
+        'delivered', 'entregado', 'entregada',
+        'cancelled', 'cancelado', 'cancelada', 'canceled',
+        'finished', 'finalizado', 'finalizada',
+        'archived', 'archivado', 'archivada',
+        'done', 'listo', 'despachado', 'despachada'
+      ].some(tag => statusVal.includes(tag));
     }
 
     function normalizeOcItem(rawOrder) {
-      const customerName = rawOrder.customerName || rawOrder.client?.name || rawOrder.customer?.name || rawOrder.customer_name || 'Cliente';
-      const orderNum = String(rawOrder.id ?? rawOrder.daily_id ?? rawOrder.code ?? rawOrder.order_number ?? '');
-      const deliveryType = rawOrder.type || mapOcServiceType(rawOrder.service_type || rawOrder.type || rawOrder.delivery_type || rawOrder.modality);
-      const area = rawOrder.area || rawOrder.address?.area || '';
-      const createdAt = rawOrder.createdAt || rawOrder.created_at || '';
-      const closed = Boolean(rawOrder.closed) || isClosedOcStatus(rawOrder);
+      const mergedOrder = {
+        ...rawOrder,
+        status: rawOrder.status ?? rawOrder.order?.status ?? rawOrder.delivery_status ?? rawOrder.statusName ?? rawOrder.status_name ?? ''
+      };
+      const customerName = mergedOrder.customerName || mergedOrder.client?.name || mergedOrder.customer?.name || mergedOrder.customer_name || 'Cliente';
+      const orderNum = String(mergedOrder.id ?? mergedOrder.daily_id ?? mergedOrder.code ?? mergedOrder.order_number ?? '');
+      const deliveryType = mergedOrder.type || mapOcServiceType(mergedOrder.service_type || mergedOrder.type || mergedOrder.delivery_type || mergedOrder.modality);
+      const area = mergedOrder.area || mergedOrder.address?.area || '';
+      const createdAt = mergedOrder.createdAt || mergedOrder.created_at || '';
+      const closed = Boolean(mergedOrder.closed) || isClosedOcStatus(mergedOrder);
       return {
         uid: `${customerName}__${area}__${createdAt || orderNum}`,
         id: orderNum,
