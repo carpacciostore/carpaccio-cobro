@@ -1,1 +1,584 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Carpaccio Store · Despacho Web (Prueba)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen p-4 font-sans">
+  <div class="max-w-4xl mx-auto space-y-5">
 
+    <div id="err-box" class="hidden bg-red-950 border border-red-500 text-red-200 text-xs font-bold p-3 rounded-xl"></div>
+
+    <!-- Encabezado y reloj -->
+    <header class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-lg font-black text-white">CARPACCIO STORE · MOTORIZADOS</h1>
+          <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">Web Prueba</span>
+        </div>
+        <p id="status-msg" class="text-xs text-emerald-400 font-semibold">Listo para operar en web</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <div class="bg-slate-950 border border-slate-800 px-3 py-1.5 rounded-xl text-right">
+          <div id="clock" class="text-lg font-black tabular-nums">--:--:--</div>
+          <div class="text-[10px] text-slate-400 uppercase">Hora actual</div>
+        </div>
+        <button id="btn-sound" type="button" class="px-3 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-black">
+          ALARMA ON
+        </button>
+      </div>
+    </header>
+
+    <!-- Pedidos desde OlaClick -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-black uppercase tracking-wider text-emerald-400">Pedidos desde OlaClick</h2>
+          <p id="oc-sync-status" class="text-xs text-slate-400">Toca sincronizar para traer los pedidos de hoy.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <label class="flex items-center gap-1.5 text-xs text-slate-300 bg-slate-950 border border-slate-800 px-2.5 py-1.5 rounded-xl cursor-pointer">
+            <input id="chk-only-delivery" type="checkbox" checked class="accent-rose-500 rounded" />
+            Solo Delivery
+          </label>
+          <button id="btn-sync-olaclick" type="button"
+            class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black transition">
+            SINCRONIZAR
+          </button>
+        </div>
+      </div>
+      <div id="oc-orders-wrap" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+    </section>
+
+    <!-- Carga manual / ajuste de tiempos -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm font-black uppercase tracking-wider text-slate-200">Carga Manual / Tiempos</h2>
+        <div class="flex gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
+          <button id="mode-accept" type="button" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-rose-600 text-white">
+            Aceptación + Cocina
+          </button>
+          <button id="mode-target" type="button" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-800 text-amber-300">
+            Hora Programada
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-400 mb-1">Pedido / Cliente</label>
+          <input id="inp-name" type="text" placeholder="Ej: Pedido 7:30 PM"
+            class="w-full h-11 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-semibold" />
+        </div>
+
+        <div>
+          <label id="lbl-time" class="block text-xs font-bold text-slate-400 mb-1">Hora de aceptación</label>
+          <div class="flex gap-1.5">
+            <input id="inp-time" type="time"
+              class="w-full h-11 px-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-base font-extrabold tabular-nums" />
+            <button id="btn-now" type="button"
+              class="px-3 h-11 rounded-xl bg-slate-800 text-rose-400 text-xs font-black border border-slate-700">
+              AHORA
+            </button>
+          </div>
+        </div>
+
+        <div id="box-prep">
+          <label class="block text-xs font-bold text-slate-400 mb-1">Cocina (min) · Aviso (-15m)</label>
+          <div class="flex gap-1.5">
+            <input id="inp-prep" type="number" min="1" max="360" value="45"
+              class="w-full h-11 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-base font-extrabold tabular-nums" />
+            <input id="inp-lead" type="number" min="1" max="120" value="15" title="Minutos antes para pedir motorizado"
+              class="w-20 h-11 px-2 rounded-xl bg-slate-950 border border-amber-500/60 text-amber-300 text-base font-extrabold tabular-nums text-center" />
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-6">
+          <div>
+            <span class="block text-[10px] uppercase text-slate-400 font-bold">Sale cocina</span>
+            <span id="prev-ready" class="text-lg font-black text-slate-200 tabular-nums">--:--</span>
+          </div>
+          <div>
+            <span class="block text-[10px] uppercase text-amber-400 font-bold">Pedir motorizado</span>
+            <span id="prev-req" class="text-2xl font-black text-amber-400 tabular-nums">--:--</span>
+          </div>
+        </div>
+
+        <button id="btn-add" type="button"
+          class="px-5 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-sm tracking-wide shadow-lg">
+          AGREGAR PEDIDO
+        </button>
+      </div>
+    </section>
+
+    <!-- Lista de pedidos en despacho -->
+    <section class="space-y-3">
+      <h2 class="text-sm font-black uppercase tracking-wider text-slate-200">Pedidos en Despacho (<span id="count-active">0</span>)</h2>
+      <div id="orders-wrap" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    </section>
+
+  </div>
+
+  <script>
+    window.onerror = function(msg, line) {
+      const box = document.getElementById('err-box');
+      if (box) {
+        box.classList.remove('hidden');
+        box.textContent = 'Error en script: ' + msg + ' (línea ' + line + ')';
+      }
+    };
+
+    const STORAGE_KEY = 'carpaccio_despacho_web_v1';
+    const OC_PROXY_URL = 'https://olaclick-carpaccio.rodolfo01mar.workers.dev';
+    const OC_STORAGE_ORDERS_KEY = 'carpaccio_orders_list';
+    const OC_STORAGE_COMPANY_KEY = 'carpaccio_oc_company';
+
+    const state = {
+      mode: 'accept', // 'accept' | 'target'
+      sound: true,
+      orders: [],
+      lastAlarm: 0,
+      audioCtx: null
+    };
+
+    let availableOcOrders = [];
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          orders: state.orders,
+          sound: state.sound
+        }));
+      } catch (_) {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.orders)) state.orders = parsed.orders;
+        if (typeof parsed.sound === 'boolean') state.sound = parsed.sound;
+      } catch (_) {}
+    }
+
+    function syncSoundButton() {
+      const b = document.getElementById('btn-sound');
+      if (!b) return;
+      b.textContent = state.sound ? 'ALARMA ON' : 'SILENCIO';
+      b.className = state.sound
+        ? 'px-3 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-black'
+        : 'px-3 py-2.5 rounded-xl bg-slate-700 text-slate-300 text-xs font-black';
+    }
+
+    function pad2(n) { return String(n).padStart(2, '0'); }
+
+    function fmt12(d) {
+      if (!(d instanceof Date) || isNaN(d.getTime())) return '--:--';
+      const h = d.getHours();
+      const m = pad2(d.getMinutes());
+      const ap = h >= 12 ? 'PM' : 'AM';
+      const h12 = pad2(h % 12 || 12);
+      return h12 + ':' + m + ' ' + ap;
+    }
+
+    function fmtClock(d) {
+      const h = d.getHours();
+      const m = pad2(d.getMinutes());
+      const s = pad2(d.getSeconds());
+      const ap = h >= 12 ? 'PM' : 'AM';
+      const h12 = pad2(h % 12 || 12);
+      return h12 + ':' + m + ':' + s + ' ' + ap;
+    }
+
+    function setNow() {
+      const now = new Date();
+      document.getElementById('inp-time').value = pad2(now.getHours()) + ':' + pad2(now.getMinutes());
+      updatePreview();
+    }
+
+    function parseTime(str, isTarget) {
+      const now = new Date();
+      if (!str || str.indexOf(':') === -1) return now;
+      const parts = str.split(':');
+      const hh = parseInt(parts[0], 10);
+      const mm = parseInt(parts[1], 10);
+      if (isNaN(hh) || isNaN(mm)) return now;
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0, 0);
+      if (isTarget && d.getTime() < now.getTime() - 2 * 3600000) {
+        d.setDate(d.getDate() + 1);
+      }
+      return d;
+    }
+
+    function calcTimes() {
+      const tStr = document.getElementById('inp-time').value;
+      const prep = parseInt(document.getElementById('inp-prep').value, 10) || 45;
+      const lead = parseInt(document.getElementById('inp-lead').value, 10) || 15;
+
+      let readyDate;
+      if (state.mode === 'target') {
+        readyDate = parseTime(tStr, true);
+      } else {
+        const accDate = parseTime(tStr, false);
+        readyDate = new Date(accDate.getTime() + prep * 60000);
+      }
+      const reqDate = new Date(readyDate.getTime() - lead * 60000);
+      return { readyDate, reqDate, lead };
+    }
+
+    function updatePreview() {
+      const { readyDate, reqDate } = calcTimes();
+      document.getElementById('prev-ready').textContent = fmt12(readyDate);
+      document.getElementById('prev-req').textContent = fmt12(reqDate);
+    }
+
+    function setMode(m) {
+      state.mode = m;
+      const bAcc = document.getElementById('mode-accept');
+      const bTgt = document.getElementById('mode-target');
+      const lbl = document.getElementById('lbl-time');
+      const boxPrep = document.getElementById('box-prep');
+
+      if (m === 'target') {
+        bTgt.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-amber-500 text-slate-950';
+        bAcc.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-800 text-slate-300';
+        lbl.textContent = 'Hora programada de salida';
+        boxPrep.classList.add('hidden');
+        document.getElementById('status-msg').textContent = 'Modo Hora Programada activo';
+      } else {
+        bAcc.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-rose-600 text-white';
+        bTgt.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-800 text-amber-300';
+        lbl.textContent = 'Hora de aceptación';
+        boxPrep.classList.remove('hidden');
+        document.getElementById('status-msg').textContent = 'Modo Aceptación + Cocina activo';
+      }
+      updatePreview();
+    }
+
+    function triggerHardAlarm() {
+      if (!state.sound) return;
+      const now = Date.now();
+      if (now - state.lastAlarm < 2500) return;
+      state.lastAlarm = now;
+
+      try {
+        if (navigator.vibrate) navigator.vibrate([350, 120, 350, 120, 500]);
+      } catch (_) {}
+
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!state.audioCtx && AC) state.audioCtx = new AC();
+        if (!state.audioCtx) return;
+        if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
+
+        const t = state.audioCtx.currentTime;
+        const notes = [1046.5, 1318.5, 1568];
+        notes.forEach((freq, i) => {
+          const osc = state.audioCtx.createOscillator();
+          const gain = state.audioCtx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(freq, t + i * 0.24);
+          gain.gain.setValueAtTime(0.45, t + i * 0.24);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + i * 0.24 + 0.22);
+          osc.connect(gain);
+          gain.connect(state.audioCtx.destination);
+          osc.start(t + i * 0.24);
+          osc.stop(t + i * 0.24 + 0.23);
+        });
+      } catch (_) {}
+    }
+
+    function addOrder() {
+      const nameVal = document.getElementById('inp-name').value.trim();
+      const { readyDate, reqDate } = calcTimes();
+      const order = {
+        id: String(Date.now()) + '_' + Math.floor(Math.random() * 1000),
+        name: nameVal || ('Pedido #' + (state.orders.length + 1)),
+        readyTs: readyDate.getTime(),
+        reqTs: reqDate.getTime(),
+        done: false
+      };
+      state.orders.unshift(order);
+      document.getElementById('inp-name').value = '';
+      saveState();
+      render();
+      document.getElementById('status-msg').textContent = 'Agregado: pedir motorizado a las ' + fmt12(reqDate);
+    }
+
+    function markDone(id) {
+      const item = state.orders.find(o => o.id === id);
+      if (item) item.done = true;
+      saveState();
+      render();
+    }
+
+    function removeOrder(id) {
+      state.orders = state.orders.filter(o => o.id !== id);
+      saveState();
+      render();
+    }
+
+    function render() {
+      const wrap = document.getElementById('orders-wrap');
+      const pending = state.orders.filter(o => !o.done);
+      document.getElementById('count-active').textContent = pending.length;
+
+      if (state.orders.length === 0) {
+        wrap.innerHTML = '<div class="col-span-full bg-slate-900/60 border border-dashed border-slate-800 rounded-2xl p-6 text-center text-slate-400 text-sm">Sin pedidos en despacho aún.</div>';
+        if (typeof renderOcOrdersList === 'function') renderOcOrdersList();
+        return;
+      }
+
+      const nowMs = Date.now();
+      let alarmNeeded = false;
+
+      wrap.innerHTML = state.orders.map(o => {
+        const diff = o.reqTs - nowMs;
+        if (!o.done && diff <= 0) alarmNeeded = true;
+
+        const minsLeft = Math.ceil(Math.abs(diff) / 60000);
+        const statusText = o.done
+          ? 'MOTORIZADO PEDIDO'
+          : (diff <= 0 ? ('¡PEDIR YA! (hace ' + minsLeft + 'm)') : ('Faltan ~' + minsLeft + ' min'));
+
+        const cardStyle = o.done
+          ? 'bg-slate-900/60 border-slate-800 opacity-75'
+          : (diff <= 0 ? 'bg-red-950/70 border-red-500' : 'bg-slate-900 border-emerald-500/50');
+
+        return `
+          <div class="border-2 ${cardStyle} rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <span class="text-[11px] font-black uppercase ${o.done ? 'text-sky-400' : (diff <= 0 ? 'text-red-300' : 'text-emerald-400')}">${statusText}</span>
+                <h3 class="text-base font-black text-white">${o.name}</h3>
+              </div>
+              <button type="button" onclick="removeOrder('${o.id}')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs text-slate-300 font-bold">X</button>
+            </div>
+            <div class="flex justify-between text-xs bg-slate-950/80 p-2.5 rounded-xl">
+              <span>Pedir: <strong class="text-amber-400 tabular-nums">${fmt12(new Date(o.reqTs))}</strong></span>
+              <span>Sale: <strong class="text-slate-200 tabular-nums">${fmt12(new Date(o.readyTs))}</strong></span>
+            </div>
+            ${!o.done ? `<button type="button" onclick="markDone('${o.id}')" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs">MARCAR MOTORIZADO PEDIDO</button>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      if (alarmNeeded) triggerHardAlarm();
+      if (typeof renderOcOrdersList === 'function') renderOcOrdersList();
+    }
+
+    function getCaracasTodayStr() {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Caracas',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).formatToParts(new Date());
+      const y = parts.find(p => p.type === 'year')?.value;
+      const m = parts.find(p => p.type === 'month')?.value;
+      const d = parts.find(p => p.type === 'day')?.value;
+      if (y && m && d) return `${y}-${m}-${d}`;
+      const now = new Date();
+      return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+    }
+
+    function mapOcServiceType(typeStr) {
+      if (!typeStr) return 'Pedido';
+      const lower = String(typeStr).toLowerCase();
+      if (lower.includes('delivery')) return 'Delivery';
+      if (lower.includes('pick') || lower.includes('take')) return 'Pick up';
+      if (lower.includes('table') || lower.includes('local') || lower.includes('dine')) return 'Local';
+      return typeStr;
+    }
+
+    function normalizeOcItem(rawOrder) {
+      const customerName = rawOrder.customerName || rawOrder.client?.name || rawOrder.customer?.name || rawOrder.customer_name || 'Cliente';
+      const orderNum = String(rawOrder.id ?? rawOrder.daily_id ?? rawOrder.code ?? rawOrder.order_number ?? 'S/N');
+      const deliveryType = rawOrder.type || mapOcServiceType(rawOrder.service_type || rawOrder.type || rawOrder.delivery_type || rawOrder.modality);
+      const area = rawOrder.area || rawOrder.address?.area || '';
+      const createdAt = rawOrder.createdAt || rawOrder.created_at || '';
+      return {
+        uid: `${orderNum}__${customerName}`,
+        id: orderNum,
+        customerName,
+        type: deliveryType,
+        area,
+        createdAt,
+        timeLabel: rawOrder.timeAgo || (createdAt ? fmt12(new Date(createdAt)) : 'Hoy')
+      };
+    }
+
+    function loadCachedOcOrders() {
+      try {
+        const raw = localStorage.getItem(OC_STORAGE_ORDERS_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed.map(normalizeOcItem) : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function renderOcOrdersList() {
+      const wrap = document.getElementById('oc-orders-wrap');
+      const onlyDelivery = document.getElementById('chk-only-delivery')?.checked ?? true;
+      if (!wrap) return;
+
+      const filtered = onlyDelivery
+        ? availableOcOrders.filter(o => String(o.type).toLowerCase() === 'delivery')
+        : availableOcOrders;
+
+      if (!filtered.length) {
+        wrap.innerHTML = '<div class="col-span-full bg-slate-950/70 border border-dashed border-slate-800 rounded-xl p-3 text-center text-xs text-slate-400">No hay pedidos de OlaClick en este filtro.</div>';
+        return;
+      }
+
+      const activeSourceIds = new Set(state.orders.filter(o => !o.done && o.sourceUid).map(o => o.sourceUid));
+
+      wrap.innerHTML = filtered.map(oc => {
+        const alreadyInDispatch = activeSourceIds.has(oc.uid);
+        const label = `#${oc.id} · ${oc.customerName}${oc.area ? ' (' + oc.area + ')' : ''}`;
+        return `
+          <div class="bg-slate-950 border ${alreadyInDispatch ? 'border-emerald-700/60 opacity-75' : 'border-slate-800'} rounded-xl p-3 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 text-[11px] font-bold">
+                <span class="text-sky-400 uppercase">${oc.type}</span>
+                <span class="text-slate-500">• ${oc.timeLabel}</span>
+              </div>
+              <div class="text-sm font-extrabold text-white truncate">${label}</div>
+            </div>
+            <button type="button" ${alreadyInDispatch ? 'disabled' : ''} onclick="importOcOrderToDispatch('${encodeURIComponent(oc.uid)}')"
+              class="shrink-0 px-3 py-2 rounded-xl text-xs font-black ${alreadyInDispatch ? 'bg-slate-800 text-emerald-400 cursor-default' : 'bg-rose-600 hover:bg-rose-500 text-white'}">
+              ${alreadyInDispatch ? 'EN LISTA' : 'PEDIR MOTORIZADO'}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function importOcOrderToDispatch(encodedUid) {
+      const uid = decodeURIComponent(encodedUid);
+      const oc = availableOcOrders.find(item => item.uid === uid);
+      if (!oc) return;
+
+      const prep = parseInt(document.getElementById('inp-prep').value, 10) || 45;
+      const lead = parseInt(document.getElementById('inp-lead').value, 10) || 15;
+      const baseDate = oc.createdAt && !isNaN(new Date(oc.createdAt).getTime()) ? new Date(oc.createdAt) : new Date();
+      const readyDate = state.mode === 'target'
+        ? parseTime(document.getElementById('inp-time').value, true)
+        : new Date(baseDate.getTime() + prep * 60000);
+      const reqDate = new Date(readyDate.getTime() - lead * 60000);
+
+      const displayName = `#${oc.id} · ${oc.customerName}${oc.area ? ' (' + oc.area + ')' : ''}`;
+      const order = {
+        id: String(Date.now()) + '_' + Math.floor(Math.random() * 1000),
+        sourceUid: oc.uid,
+        name: displayName,
+        readyTs: readyDate.getTime(),
+        reqTs: reqDate.getTime(),
+        done: false
+      };
+
+      state.orders.unshift(order);
+      saveState();
+      render();
+      document.getElementById('status-msg').textContent = `Importado ${displayName} · Pedir a las ${fmt12(reqDate)}`;
+    }
+
+    async function syncOrdersFromOlaClick() {
+      const btn = document.getElementById('btn-sync-olaclick');
+      const statusEl = document.getElementById('oc-sync-status');
+      if (btn) btn.classList.add('opacity-60');
+
+      const cached = loadCachedOcOrders();
+      if (cached.length && !availableOcOrders.length) {
+        availableOcOrders = cached;
+        renderOcOrdersList();
+      }
+
+      try {
+        const todayStr = getCaracasTodayStr();
+        const params = new URLSearchParams({
+          page: '1',
+          per_page: '25',
+          'filter[start_date]': todayStr,
+          'filter[end_date]': todayStr
+        });
+        const companyId = (localStorage.getItem(OC_STORAGE_COMPANY_KEY) || '').trim();
+        if (companyId) params.set('company_id', companyId);
+
+        const res = await fetch(`${OC_PROXY_URL}?${params.toString()}`, {
+          method: 'GET',
+          headers: { 'Accept': 'application/json' }
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const rawItems = Array.isArray(data) ? data : (data?.data || data?.orders || []);
+        availableOcOrders = rawItems.map(normalizeOcItem);
+        localStorage.setItem(OC_STORAGE_ORDERS_KEY, JSON.stringify(availableOcOrders));
+        renderOcOrdersList();
+        if (statusEl) {
+          statusEl.textContent = `Sincronizado (${availableOcOrders.length} pedidos hoy ${todayStr})`;
+        }
+      } catch (err) {
+        if (statusEl) {
+          statusEl.textContent = availableOcOrders.length
+            ? `Mostrando pedidos guardados (${availableOcOrders.length})`
+            : 'Sin conexión directa ahora; puedes usar carga manual.';
+        }
+      } finally {
+        if (btn) btn.classList.remove('opacity-60');
+      }
+    }
+
+    document.getElementById('mode-accept').addEventListener('click', () => setMode('accept'));
+    document.getElementById('mode-target').addEventListener('click', () => setMode('target'));
+    document.getElementById('btn-now').addEventListener('click', setNow);
+    document.getElementById('btn-add').addEventListener('click', addOrder);
+    document.getElementById('inp-time').addEventListener('input', updatePreview);
+    document.getElementById('inp-time').addEventListener('change', updatePreview);
+    document.getElementById('inp-prep').addEventListener('input', updatePreview);
+    document.getElementById('inp-lead').addEventListener('input', updatePreview);
+    document.getElementById('btn-sync-olaclick').addEventListener('click', syncOrdersFromOlaClick);
+    document.getElementById('chk-only-delivery').addEventListener('change', renderOcOrdersList);
+    document.getElementById('btn-sound').addEventListener('click', () => {
+      state.sound = !state.sound;
+      syncSoundButton();
+      saveState();
+      if (state.sound) {
+        state.lastAlarm = 0;
+        triggerHardAlarm();
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        saveState();
+      } else if (document.visibilityState === 'visible') {
+        render();
+      }
+    });
+
+    window.addEventListener('pagehide', saveState);
+
+    loadState();
+    syncSoundButton();
+    setNow();
+    render();
+    syncOrdersFromOlaClick();
+    document.getElementById('clock').textContent = fmtClock(new Date());
+    setInterval(() => {
+      document.getElementById('clock').textContent = fmtClock(new Date());
+      render();
+    }, 1000);
+  </script>
+</body>
+</html>
