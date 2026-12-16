@@ -28,16 +28,22 @@ async function main() {
   }
 
   const html = await res.text();
+  const textOnly = stripTags(html);
 
-  const dolarBlockMatch =
-    html.match(/id=["']dolar["'][\s\S]{0,600}?<strong>\s*([\d.,]+)\s*<\/strong>/i) ||
-    html.match(/>\s*USD\s*<[\s\S]{0,500}?<strong>\s*([\d.,]+)\s*<\/strong>/i);
+  // Busca el número con formato venezolano (ej. 939,75540000) cerca de "USD"
+  const usdMatch =
+    html.match(/id=["']dolar["'][\s\S]{0,1200}?(\d{1,3}(?:\.\d{3})*,\d{2,10})/i) ||
+    html.match(/>\s*USD\s*<[\s\S]{0,1200}?(\d{1,3}(?:\.\d{3})*,\d{2,10})/i) ||
+    textOnly.match(/\bUSD\b[\s\S]{0,80}?(\d{1,3}(?:\.\d{3})*,\d{2,10})/i);
 
-  if (!dolarBlockMatch || !dolarBlockMatch[1]) {
+  if (!usdMatch || !usdMatch[1]) {
+    const idx = textOnly.toUpperCase().indexOf("USD");
+    const snippet = idx >= 0 ? textOnly.slice(Math.max(0, idx - 80), idx + 220) : textOnly.slice(0, 300);
+    console.error("Snippet cerca de USD:", snippet);
     throw new Error("No se encontró el valor de USD en el HTML del BCV");
   }
 
-  const rawRate = dolarBlockMatch[1].trim();
+  const rawRate = usdMatch[1].trim();
   const rate = parseVzlaDecimal(rawRate);
 
   if (Number.isNaN(rate) || rate <= 0) {
@@ -45,10 +51,10 @@ async function main() {
   }
 
   const fechaMatch =
-    html.match(/Fecha\s*Valor[\s\S]{0,200}?<span[^>]*>([\s\S]*?)<\/span>/i) ||
-    html.match(/Fecha\s*Valor\s*:?\s*([^\n<]+)/i);
+    textOnly.match(/Fecha\s*Valor\s*:?\s*([A-Za-zÁÉÍÓÚáéíóúñÑ]+,\s*\d{1,2}\s+[A-Za-zÁÉÍÓÚáéíóúñÑ]+\s+\d{4})/i) ||
+    textOnly.match(/Fecha\s*Valor\s*:?\s*([^\n]{5,60})/i);
 
-  const fechaValor = fechaMatch ? stripTags(fechaMatch[1]) : "";
+  const fechaValor = fechaMatch ? fechaMatch[1].trim() : "";
 
   const output = {
     rate,
