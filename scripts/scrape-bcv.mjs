@@ -14,7 +14,10 @@ function stripTags(str) {
 }
 
 async function main() {
+  console.error("Consultando:", url);
+
   const res = await fetch(url, {
+    redirect: "follow",
     headers: {
       "User-Agent":
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
@@ -28,7 +31,7 @@ async function main() {
   const html = await res.text();
   const textOnly = stripTags(html);
 
-  console.error(`HTTP Status: ${res.status} | Bytes: ${html.length}`);
+  console.error(`HTTP Status: ${res.status} | Final URL: ${res.url} | Bytes: ${html.length}`);
 
   const usdMatch =
     html.match(/id=["']dolar["'][\s\S]{0,1500}?(\d{1,3}(?:\.\d{3})*,\d{2,10})/i) ||
@@ -36,7 +39,7 @@ async function main() {
     textOnly.match(/\bUSD\b[\s\S]{0,120}?(\d{1,3}(?:\.\d{3})*,\d{2,10})/i);
 
   if (!usdMatch || !usdMatch[1]) {
-    console.error("Inicio del texto recibido:", textOnly.slice(0, 600));
+    console.error("HTML crudo (primeros 500 chars):", html.slice(0, 500));
     throw new Error("No se encontró el valor de USD en el HTML del BCV");
   }
 
