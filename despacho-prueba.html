@@ -164,7 +164,12 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return;
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed.orders)) state.orders = parsed.orders;
+        if (Array.isArray(parsed.orders)) {
+          state.orders = parsed.orders.map(o => ({
+            ...o,
+            name: String(o.name || '').replace(/^#[^·]+·\s*/, '')
+          }));
+        }
         if (typeof parsed.sound === 'boolean') state.sound = parsed.sound;
       } catch (_) {}
     }
@@ -399,19 +404,35 @@
       return typeStr;
     }
 
+    function isClosedOcStatus(rawOrder) {
+      const statusVal = String(
+        rawOrder.status ??
+        rawOrder.order_status ??
+        rawOrder.state ??
+        rawOrder.fulfillment_status ??
+        ''
+      ).toLowerCase();
+      if (rawOrder.closed === true || rawOrder.is_closed === true || rawOrder.archived === true || rawOrder.completed === true) {
+        return true;
+      }
+      return ['closed', 'cerrado', 'completed', 'completado', 'delivered', 'entregado', 'cancelled', 'cancelado', 'canceled', 'finished', 'finalizado', 'archived'].some(tag => statusVal.includes(tag));
+    }
+
     function normalizeOcItem(rawOrder) {
       const customerName = rawOrder.customerName || rawOrder.client?.name || rawOrder.customer?.name || rawOrder.customer_name || 'Cliente';
-      const orderNum = String(rawOrder.id ?? rawOrder.daily_id ?? rawOrder.code ?? rawOrder.order_number ?? 'S/N');
+      const orderNum = String(rawOrder.id ?? rawOrder.daily_id ?? rawOrder.code ?? rawOrder.order_number ?? '');
       const deliveryType = rawOrder.type || mapOcServiceType(rawOrder.service_type || rawOrder.type || rawOrder.delivery_type || rawOrder.modality);
       const area = rawOrder.area || rawOrder.address?.area || '';
       const createdAt = rawOrder.createdAt || rawOrder.created_at || '';
+      const closed = Boolean(rawOrder.closed) || isClosedOcStatus(rawOrder);
       return {
-        uid: `${orderNum}__${customerName}`,
+        uid: `${customerName}__${area}__${createdAt || orderNum}`,
         id: orderNum,
         customerName,
         type: deliveryType,
         area,
         createdAt,
+        closed,
         timeLabel: rawOrder.timeAgo || (createdAt ? fmt12(new Date(createdAt)) : 'Hoy')
       };
     }
@@ -432,12 +453,13 @@
       const onlyDelivery = document.getElementById('chk-only-delivery')?.checked ?? true;
       if (!wrap) return;
 
+      const openOrders = availableOcOrders.filter(o => !o.closed);
       const filtered = onlyDelivery
-        ? availableOcOrders.filter(o => String(o.type).toLowerCase() === 'delivery')
-        : availableOcOrders;
+        ? openOrders.filter(o => String(o.type).toLowerCase() === 'delivery')
+        : openOrders;
 
       if (!filtered.length) {
-        wrap.innerHTML = '<div class="col-span-full bg-slate-950/70 border border-dashed border-slate-800 rounded-xl p-3 text-center text-xs text-slate-400">No hay pedidos de OlaClick en este filtro.</div>';
+        wrap.innerHTML = '<div class="col-span-full bg-slate-950/70 border border-dashed border-slate-800 rounded-xl p-3 text-center text-xs text-slate-400">No hay pedidos activos de OlaClick en este filtro.</div>';
         return;
       }
 
@@ -445,7 +467,7 @@
 
       wrap.innerHTML = filtered.map(oc => {
         const alreadyInDispatch = activeSourceIds.has(oc.uid);
-        const label = `#${oc.id} · ${oc.customerName}${oc.area ? ' (' + oc.area + ')' : ''}`;
+        const label = `${oc.customerName}${oc.area ? ' (' + oc.area + ')' : ''}`;
         return `
           <div class="bg-slate-950 border ${alreadyInDispatch ? 'border-emerald-700/60 opacity-75' : 'border-slate-800'} rounded-xl p-3 flex items-center justify-between gap-2">
             <div class="min-w-0">
@@ -477,7 +499,7 @@
         : new Date(baseDate.getTime() + prep * 60000);
       const reqDate = new Date(readyDate.getTime() - lead * 60000);
 
-      const displayName = `#${oc.id} · ${oc.customerName}${oc.area ? ' (' + oc.area + ')' : ''}`;
+      const displayName = `${oc.customerName}${oc.area ? ' (' + oc.area + ')' : ''}`;
       const order = {
         id: String(Date.now()) + '_' + Math.floor(Math.random() * 1000),
         sourceUid: oc.uid,
@@ -523,10 +545,20 @@
         const data = await res.json();
         const rawItems = Array.isArray(data) ? data : (data?.data || data?.orders || []);
         availableOcOrders = rawItems.map(normalizeOcItem);
+        const closedUids = new Set(availableOcOrders.filter(o => o.closed).map(o => o.uid));
+        if (closedUids.size) {
+          const prevLen = state.orders.length;
+          state.orders = state.orders.filter(o => !o.sourceUid || !closedUids.has(o.sourceUid));
+          if (state.orders.length !== prevLen) {
+            saveState();
+            render();
+          }
+        }
+        const openCount = availableOcOrders.filter(o => !o.closed).length;
         localStorage.setItem(OC_STORAGE_ORDERS_KEY, JSON.stringify(availableOcOrders));
         renderOcOrdersList();
         if (statusEl) {
-          statusEl.textContent = `Sincronizado (${availableOcOrders.length} pedidos hoy ${todayStr})`;
+          statusEl.textContent = `Sincronizado (${openCount} pedidos abiertos hoy ${todayStr})`;
         }
       } catch (err) {
         if (statusEl) {
