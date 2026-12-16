@@ -1,0 +1,38 @@
+name: Scrape BCV Rate
+
+on:
+  schedule:
+    - cron: "0 * * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  update-bcv:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Fetch BCV rate and parse JSON
+        id: scrape
+        env:
+          NODE_TLS_REJECT_UNAUTHORIZED: "0"
+        run: node scripts/scrape-bcv.mjs > bcv.json && cat bcv.json
+
+      - name: Publish bcv.json to gh-pages branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan gh-pages-tmp
+          git reset --hard
+          mv bcv.json bcv.json
+          git add bcv.json
+          git commit -m "Update BCV rate $(date -u +'%Y-%m-%d %H:%M UTC')"
+          git push -f origin HEAD:gh-pages
