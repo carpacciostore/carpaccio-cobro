@@ -305,8 +305,12 @@
     function addOrder() {
       const nameVal = document.getElementById('inp-name').value.trim();
       const { readyDate, reqDate } = calcTimes();
+      const matchedOc = nameVal
+        ? availableOcOrders.find(oc => `${oc.customerName}${oc.area ? ' (' + oc.area + ')' : ''}` === nameVal)
+        : null;
       const order = {
         id: String(Date.now()) + '_' + Math.floor(Math.random() * 1000),
+        sourceUid: matchedOc ? matchedOc.uid : undefined,
         name: nameVal || ('Pedido #' + (state.orders.length + 1)),
         readyTs: readyDate.getTime(),
         reqTs: reqDate.getTime(),
@@ -538,28 +542,13 @@
       const oc = availableOcOrders.find(item => item.uid === uid);
       if (!oc) return;
 
-      const prep = parseInt(document.getElementById('inp-prep').value, 10) || 45;
-      const lead = parseInt(document.getElementById('inp-lead').value, 10) || 15;
-      const baseDate = oc.createdAt && !isNaN(new Date(oc.createdAt).getTime()) ? new Date(oc.createdAt) : new Date();
-      const readyDate = state.mode === 'target'
-        ? parseTime(document.getElementById('inp-time').value, true)
-        : new Date(baseDate.getTime() + prep * 60000);
-      const reqDate = new Date(readyDate.getTime() - lead * 60000);
-
+      const nameInput = document.getElementById('inp-name');
       const displayName = `${oc.customerName}${oc.area ? ' (' + oc.area + ')' : ''}`;
-      const order = {
-        id: String(Date.now()) + '_' + Math.floor(Math.random() * 1000),
-        sourceUid: oc.uid,
-        name: displayName,
-        readyTs: readyDate.getTime(),
-        reqTs: reqDate.getTime(),
-        done: false
-      };
-
-      state.orders.unshift(order);
-      saveState();
-      render();
-      document.getElementById('status-msg').textContent = `Importado ${displayName} · Pedir a las ${fmt12(reqDate)}`;
+      if (nameInput) {
+        nameInput.value = displayName;
+        nameInput.focus();
+      }
+      document.getElementById('status-msg').textContent = `Selecciona la hora de salida o minutos de cocina para ${displayName} y toca AGREGAR PEDIDO`;
     }
 
     async function syncOrdersFromOlaClick() {
