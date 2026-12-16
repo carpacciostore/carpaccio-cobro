@@ -1,4 +1,4 @@
-const url = "https://www.bcv.org.ve/";
+const url = `https://www.bcv.org.ve/?_t=${Date.now()}`;
 
 function parseVzlaDecimal(raw) {
   if (!raw) return NaN;
