@@ -26,13 +26,14 @@ jobs:
           NODE_TLS_REJECT_UNAUTHORIZED: "0"
         run: node scripts/scrape-bcv.mjs > bcv.json && cat bcv.json
 
-      - name: Publish bcv.json to gh-pages branch
+      - name: Publish bcv.json to bcv-data branch
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout --orphan gh-pages-tmp
+          cp bcv.json /tmp/bcv.json
+          git checkout --orphan bcv-data-tmp
           git reset --hard
-          mv bcv.json bcv.json
+          cp /tmp/bcv.json bcv.json
           git add bcv.json
           git commit -m "Update BCV rate $(date -u +'%Y-%m-%d %H:%M UTC')"
-          git push -f origin HEAD:gh-pages
+          git push -f origin HEAD:bcv-data
