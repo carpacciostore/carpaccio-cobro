@@ -17,9 +17,10 @@
     <!-- Encabezado y reloj -->
     <header class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
           <h1 class="text-lg font-black text-white">CARPACCIO STORE · MOTORIZADOS</h1>
           <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">Web Prueba</span>
+          <span id="kv-sync-pill" class="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">SYNC: --</span>
         </div>
         <p id="status-msg" class="text-xs text-emerald-400 font-semibold">Listo para operar en web</p>
       </div>
@@ -137,27 +138,126 @@
 
     const STORAGE_KEY = 'carpaccio_despacho_web_v1';
     const OC_PROXY_URL = 'https://olaclick-carpaccio.rodolfo01mar.workers.dev';
+    const DISPATCH_SYNC_URL = `${OC_PROXY_URL}/dispatch`;
     const OC_STORAGE_ORDERS_KEY = 'carpaccio_orders_list';
     const OC_STORAGE_COMPANY_KEY = 'carpaccio_oc_company';
     const OC_STORAGE_HIDDEN_KEY = 'carpaccio_oc_hidden_uids';
+    const SYNC_POLL_MS = 12000;
 
     const state = {
       mode: 'accept', // 'accept' | 'target'
       sound: true,
       orders: [],
+      updatedAt: 0,
       lastAlarm: 0,
       audioCtx: null
     };
 
     let availableOcOrders = [];
+    let isPushingDispatch = false;
+    let isPullingDispatch = false;
 
-    function saveState() {
+    function setKvPill(text, tone = 'neutral') {
+      const pill = document.getElementById('kv-sync-pill');
+      if (!pill) return;
+      pill.textContent = text;
+      if (tone === 'ok') {
+        pill.className = 'text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+      } else if (tone === 'warn') {
+        pill.className = 'text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40';
+      } else if (tone === 'err') {
+        pill.className = 'text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40';
+      } else {
+        pill.className = 'text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700';
+      }
+    }
+
+    function sanitizeOrdersList(list) {
+      if (!Array.isArray(list)) return [];
+      return list.map(o => ({
+        ...o,
+        name: String(o.name || '').replace(/^#[^·]+·\s*/, '')
+      }));
+    }
+
+    function saveStateLocal() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           orders: state.orders,
-          sound: state.sound
+          sound: state.sound,
+          updatedAt: state.updatedAt
         }));
       } catch (_) {}
+    }
+
+    function saveStateAndSync() {
+      state.updatedAt = Date.now();
+      saveStateLocal();
+      pushDispatchToServer();
+    }
+
+    async function pushDispatchToServer() {
+      if (isPushingDispatch) return;
+      isPushingDispatch = true;
+      setKvPill('SYNC: GUARDANDO...', 'warn');
+      try {
+        const res = await fetch(DISPATCH_SYNC_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            orders: state.orders,
+            sound: state.sound,
+            updatedAt: state.updatedAt
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (typeof data.updatedAt === 'number' && data.updatedAt > 0) {
+          state.updatedAt = data.updatedAt;
+          saveStateLocal();
+        }
+        setKvPill('SYNC: KV OK', 'ok');
+      } catch (_) {
+        setKvPill('SYNC: LOCAL', 'warn');
+      } finally {
+        isPushingDispatch = false;
+      }
+    }
+
+    async function pullDispatchFromServer() {
+      if (isPushingDispatch || isPullingDispatch) return;
+      isPullingDispatch = true;
+      try {
+        const res = await fetch(`${DISPATCH_SYNC_URL}?_t=${Date.now()}`, {
+          method: 'GET',
+          cache: 'no-store'
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const remoteOrders = sanitizeOrdersList(data?.orders);
+        const remoteUpdated = Number(data?.updatedAt) || 0;
+
+        const localSerialized = JSON.stringify(state.orders);
+        const remoteSerialized = JSON.stringify(remoteOrders);
+
+        if (remoteUpdated > state.updatedAt || (remoteUpdated === 0 && remoteSerialized !== localSerialized && remoteOrders.length > 0)) {
+          state.orders = remoteOrders;
+          state.updatedAt = remoteUpdated || Date.now();
+          if (typeof data?.sound === 'boolean') {
+            state.sound = data.sound;
+            syncSoundButton();
+          }
+          saveStateLocal();
+          render();
+        } else if (state.updatedAt > remoteUpdated && localSerialized !== remoteSerialized) {
+          await pushDispatchToServer();
+        }
+        setKvPill('SYNC: KV OK', 'ok');
+      } catch (_) {
+        setKvPill('SYNC: LOCAL', 'warn');
+      } finally {
+        isPullingDispatch = false;
+      }
     }
 
     function loadState() {
@@ -166,12 +266,10 @@
         if (!raw) return;
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed.orders)) {
-          state.orders = parsed.orders.map(o => ({
-            ...o,
-            name: String(o.name || '').replace(/^#[^·]+·\s*/, '')
-          }));
+          state.orders = sanitizeOrdersList(parsed.orders);
         }
         if (typeof parsed.sound === 'boolean') state.sound = parsed.sound;
+        if (typeof parsed.updatedAt === 'number') state.updatedAt = parsed.updatedAt;
       } catch (_) {}
     }
 
@@ -318,7 +416,7 @@
       };
       state.orders.unshift(order);
       document.getElementById('inp-name').value = '';
-      saveState();
+      saveStateAndSync();
       render();
       document.getElementById('status-msg').textContent = 'Agregado: pedir motorizado a las ' + fmt12(reqDate);
     }
@@ -326,13 +424,13 @@
     function markDone(id) {
       const item = state.orders.find(o => o.id === id);
       if (item) item.done = true;
-      saveState();
+      saveStateAndSync();
       render();
     }
 
     function removeOrder(id) {
       state.orders = state.orders.filter(o => o.id !== id);
-      saveState();
+      saveStateAndSync();
       render();
     }
 
@@ -595,7 +693,7 @@
           const prevLen = state.orders.length;
           state.orders = state.orders.filter(o => !o.sourceUid || !closedUids.has(o.sourceUid));
           if (state.orders.length !== prevLen) {
-            saveState();
+            saveStateAndSync();
             render();
           }
         }
@@ -629,7 +727,7 @@
     document.getElementById('btn-sound').addEventListener('click', () => {
       state.sound = !state.sound;
       syncSoundButton();
-      saveState();
+      saveStateAndSync();
       if (state.sound) {
         state.lastAlarm = 0;
         triggerHardAlarm();
@@ -638,24 +736,29 @@
 
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') {
-        saveState();
+        saveStateLocal();
       } else if (document.visibilityState === 'visible') {
         render();
+        pullDispatchFromServer();
       }
     });
 
-    window.addEventListener('pagehide', saveState);
+    window.addEventListener('pagehide', saveStateLocal);
 
     loadState();
     syncSoundButton();
     setNow();
     render();
+    pullDispatchFromServer();
     syncOrdersFromOlaClick();
     document.getElementById('clock').textContent = fmtClock(new Date());
     setInterval(() => {
       document.getElementById('clock').textContent = fmtClock(new Date());
       render();
     }, 1000);
+    setInterval(() => {
+      pullDispatchFromServer();
+    }, SYNC_POLL_MS);
   </script>
 </body>
 </html>
