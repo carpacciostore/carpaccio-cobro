@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Despacho Motorizado — Carpaccio Store</title>
+  <style>
+    :root {
+      --bg: #111315;
+      --panel: #1a1d21;
+      --card: #22262c;
+      --border: #30363f;
+      --text: #f3f5f7;
+      --muted: #9aa4b2;
+      --accent: #e0a82e;
+      --accent-hover: #f0b93d;
+      --ok: #2ea043;
+      --warn: #d29922;
+      --danger: #da3633;
+      --info: #388bfd;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      line-height: 1.45;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 16px;
+    }
+
+    h1 { font-size: 1.25rem; font-weight: 700; }
+    .sub { font-size: 0.82rem; color: var(--muted); }
+
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.85rem;
+    }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.78rem;
+      background: var(--card);
+      border: 1px solid var(--border);
+    }
+
+    .badge.ok { border-color: var(--ok); color: #7ee787; }
+    .badge.warn { border-color: var(--warn); color: #e3b341; }
+    .badge.err { border-color: var(--danger); color: #ff7b72; }
+
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: background 0.15s ease, transform 0.05s ease;
+    }
+
+    button:hover { background: #2c3139; }
+    button:active { transform: scale(0.99); }
+
+    button.primary {
+      background: var(--accent);
+      color: #111315;
+      border-color: var(--accent);
+    }
+
+    button.primary:hover { background: var(--accent-hover); }
+
+    button.danger {
+      border-color: rgba(218, 54, 51, 0.5);
+      color: #ff7b72;
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .panel h2 {
+      font-size: 0.95rem;
+      margin-bottom: 10px;
+      color: var(--accent);
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    input, select {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.85rem;
+      flex: 1;
+      min-width: 120px;
+    }
+
+    .orders-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 12px;
+    }
+
+    .order-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--info);
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .order-card.pedir { border-left-color: var(--accent); }
+    .order-card.en-camino { border-left-color: var(--info); }
+    .order-card.entregado { border-left-color: var(--ok); }
+
+    .order-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .order-id { font-weight: 700; font-size: 1rem; }
+    .order-meta { font-size: 0.82rem; color: var(--muted); }
+
+    .status-pill {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(56, 139, 253, 0.16);
+      color: #79c0ff;
+      white-space: nowrap;
+    }
+
+    .order-card.pedir .status-pill {
+      background: rgba(224, 168, 46, 0.18);
+      color: #f0b93d;
+    }
+
+    .order-card.entregado .status-pill {
+      background: rgba(46, 160, 67, 0.18);
+      color: #7ee787;
+    }
+
+    .order-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .order-actions button {
+      padding: 6px 9px;
+      font-size: 0.78rem;
+    }
+
+    .empty {
+      background: var(--panel);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 28px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .log-box {
+      margin-top: 16px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Carpaccio Store — Despacho Sincronizado</h1>
+      <div class="sub">Santa Mónica, Caracas · Worker: olaclick-carpaccio.rodolfo01mar.workers.dev</div>
+    </div>
+    <div class="status-bar">
+      <span id="syncBadge" class="badge warn">Conectando...</span>
+      <span id="bcvBadge" class="badge">BCV: --</span>
+      <button id="btnSyncNow">Sincronizar ahora</button>
+      <button id="btnFetchBcv">Actualizar BCV</button>
+    </div>
+  </header>
+
+  <section class="toolbar">
+    <div class="panel">
+      <h2>Agregar pedido rápido / prueba</h2>
+      <form id="manualOrderForm" class="row">
+        <input type="text" id="orderCode" placeholder="# Pedido o cliente (ej. #104 - Juan)" required />
+        <input type="text" id="orderZone" placeholder="Zona / referencia" />
+        <button type="submit" class="primary">Agregar y sincronizar</button>
+      </form>
+    </div>
+
+    <div class="panel">
+      <h2>Pedidos OlaClick y control de cola</h2>
+      <div class="row">
+        <button id="btnLoadOlaClick" class="primary">Cargar pedidos OlaClick</button>
+        <select id="filterStatus">
+          <option value="ALL">Todos los estados</option>
+          <option value="MOTORIZADO PEDIDO">MOTORIZADO PEDIDO</option>
+          <option value="EN CAMINO">EN CAMINO</option>
+          <option value="ENTREGADO">ENTREGADO</option>
+        </select>
+        <button id="btnClearAll" class="danger">Vaciar lista</button>
+      </div>
+    </div>
+  </section>
+
+  <main>
+    <div id="ordersContainer" class="orders-grid"></div>
+  </main>
+
+  <div class="log-box" id="statusLog">Última sincronización: --</div>
+
+  <script>
+    const WORKER_BASE = "https://olaclick-carpaccio.rodolfo01mar.workers.dev";
+    const DISPATCH_URL = `${WORKER_BASE}/dispatch`;
+    const BCV_URL = `${WORKER_BASE}/bcv`;
+    const LOCAL_KEY = "carpaccio_dispatch_orders_v1";
+    const POLL_MS = 12000;
+
+    let orders = [];
+    let lastUpdatedAt = 0;
+    let isSaving = false;
+
+    const syncBadge = document.getElementById("syncBadge");
+    const bcvBadge = document.getElementById("bcvBadge");
+    const statusLog = document.getElementById("statusLog");
+    const ordersContainer = document.getElementById("ordersContainer");
+    const filterStatus = document.getElementById("filterStatus");
+
+    function setSyncStatus(text, type = "ok") {
+      syncBadge.textContent = text;
+      syncBadge.className = `badge ${type}`;
+    }
+
+    function saveLocal() {
+      try {
+        localStorage.setItem(LOCAL_KEY, JSON.stringify({ orders, updatedAt: lastUpdatedAt }));
+      } catch (_) {}
+    }
+
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem(LOCAL_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.orders)) {
+          orders = parsed.orders;
+          lastUpdatedAt = Number(parsed.updatedAt) || 0;
+        }
+      } catch (_) {}
+    }
+
+    function statusClass(status) {
+      if (status === "MOTORIZADO PEDIDO") return "pedir";
+      if (status === "ENTREGADO") return "entregado";
+      return "en-camino";
+    }
+
+    function renderOrders() {
+      const selectedFilter = filterStatus.value;
+      const visible = selectedFilter === "ALL"
+        ? orders
+        : orders.filter(o => o.status === selectedFilter);
+
+      if (!visible.length) {
+        ordersContainer.innerHTML = `
+          <div class="empty">
+            No hay pedidos en esta vista. Agrega uno arriba o carga pedidos desde OlaClick.
+          </div>`;
+        return;
+      }
+
+      ordersContainer.innerHTML = visible.map(order => `
+        <article class="order-card ${statusClass(order.status)}">
+          <div class="order-top">
+            <div>
+              <div class="order-id">${escapeHtml(order.title)}</div>
+              <div class="order-meta">${escapeHtml(order.zone || "Sin zona")} · ${escapeHtml(order.source || "Manual")}</div>
+            </div>
+            <span class="status-pill">${escapeHtml(order.status)}</span>
+          </div>
+          <div class="order-meta">Actualizado: ${new Date(order.updatedAt || Date.now()).toLocaleTimeString()}</div>
+          <div class="order-actions">
+            <button onclick="updateOrderStatus('${order.id}', 'MOTORIZADO PEDIDO')">Motorizado pedido</button>
+            <button onclick="updateOrderStatus('${order.id}', 'EN CAMINO')">En camino</button>
+            <button onclick="updateOrderStatus('${order.id}', 'ENTREGADO')">Entregado</button>
+            <button class="danger" onclick="removeOrder('${order.id}')">Quitar</button>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&")
+        .replace(/</g, "<")
+        .replace(/>/g, ">")
+        .replace(/"/g, """);
+    }
+
+    async function pullFromServer(forceRender = true) {
+      if (isSaving) return;
+      try {
+        const res = await fetch(`${DISPATCH_URL}?_t=${Date.now()}`, {
+          method: "GET",
+          cache: "no-store"
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const serverOrders = Array.isArray(data.orders) ? data.orders : [];
+        const serverUpdated = Number(data.updatedAt) || 0;
+
+        if (serverUpdated !== lastUpdatedAt || JSON.stringify(serverOrders) !== JSON.stringify(orders)) {
+          orders = serverOrders;
+          lastUpdatedAt = serverUpdated;
+          saveLocal();
+          if (forceRender) renderOrders();
+        }
+        setSyncStatus("Sincronizado KV", "ok");
+        statusLog.textContent = `Última sincronización KV: ${new Date().toLocaleTimeString()} (${orders.length} pedidos)`;
+      } catch (err) {
+        setSyncStatus("Sin conexión KV (local)", "warn");
+        statusLog.textContent = `Aviso de sincronización: ${err.message}`;
+        if (forceRender) renderOrders();
+      }
+    }
+
+    async function pushToServer() {
+      isSaving = true;
+      lastUpdatedAt = Date.now();
+      saveLocal();
+      renderOrders();
+      setSyncStatus("Guardando...", "warn");
+
+      try {
+        const res = await fetch(DISPATCH_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ orders, updatedAt: lastUpdatedAt })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (typeof data.updatedAt === "number") {
+          lastUpdatedAt = data.updatedAt;
+          saveLocal();
+        }
+        setSyncStatus("Sincronizado KV", "ok");
+        statusLog.textContent = `Guardado en KV a las ${new Date().toLocaleTimeString()}`;
+      } catch (err) {
+        setSyncStatus("Error al guardar KV", "err");
+        statusLog.textContent = `No se pudo guardar en KV: ${err.message}`;
+      } finally {
+        isSaving = false;
+      }
+    }
+
+    window.updateOrderStatus = async function(id, newStatus) {
+      orders = orders.map(item =>
+        item.id === id
+          ? { ...item, status: newStatus, updatedAt: Date.now() }
+          : item
+      );
+      await pushToServer();
+    };
+
+    window.removeOrder = async function(id) {
+      orders = orders.filter(item => item.id !== id);
+      await pushToServer();
+    };
+
+    document.getElementById("manualOrderForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const titleInput = document.getElementById("orderCode");
+      const zoneInput = document.getElementById("orderZone");
+      const title = titleInput.value.trim();
+      const zone = zoneInput.value.trim();
+      if (!title) return;
+
+      orders.unshift({
+        id: `ord_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        title,
+        zone,
+        status: "MOTORIZADO PEDIDO",
+        source: "Manual",
+        updatedAt: Date.now()
+      });
+
+      titleInput.value = "";
+      zoneInput.value = "";
+      await pushToServer();
+    });
+
+    document.getElementById("btnLoadOlaClick").addEventListener("click", async () => {
+      setSyncStatus("Consultando OlaClick...", "warn");
+      try {
+        const res = await fetch(`${WORKER_BASE}/?status=FINALIZED`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const payload = await res.json();
+        const list = Array.isArray(payload)
+          ? payload
+          : (Array.isArray(payload.data) ? payload.data : (Array.isArray(payload.orders) ? payload.orders : []));
+
+        let added = 0;
+        for (const rawOrd of list) {
+          const code = rawOrd.order_number || rawOrd.code || rawOrd.id;
+          if (!code) continue;
+          const externalId = String(code);
+          const exists = orders.some(o => String(o.externalId || "") === externalId);
+          if (!exists) {
+            const customerName = rawOrd.customer?.name || rawOrd.customer_name || "Cliente";
+            const address = rawOrd.delivery?.address || rawOrd.address || "";
+            orders.unshift({
+              id: `ola_${externalId}`,
+              externalId,
+              title: `#${externalId} — ${customerName}`,
+              zone: address,
+              status: "MOTORIZADO PEDIDO",
+              source: "OlaClick",
+              updatedAt: Date.now()
+            });
+            added++;
+          }
+        }
+
+        if (added > 0) {
+          await pushToServer();
+          statusLog.textContent = `Se agregaron ${added} pedido(s) de OlaClick y se sincronizaron.`;
+        } else {
+          setSyncStatus("Sincronizado KV", "ok");
+          statusLog.textContent = `OlaClick consultado (${list.length} pedidos revisados, sin novedades).`;
+        }
+      } catch (err) {
+        setSyncStatus("Error OlaClick", "err");
+        statusLog.textContent = `Error al consultar OlaClick: ${err.message}`;
+      }
+    });
+
+    document.getElementById("btnClearAll").addEventListener("click", async () => {
+      if (!orders.length) return;
+      orders = [];
+      await pushToServer();
+    });
+
+    document.getElementById("btnSyncNow").addEventListener("click", () => pullFromServer(true));
+    filterStatus.addEventListener("change", renderOrders);
+
+    async function fetchBcvRate() {
+      try {
+        const res = await fetch(BCV_URL, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (data.rate) {
+          bcvBadge.textContent = `BCV: Bs. ${Number(data.rate).toFixed(2)}`;
+        }
+      } catch (_) {
+        bcvBadge.textContent = "BCV: no disponible";
+      }
+    }
+
+    document.getElementById("btnFetchBcv").addEventListener("click", fetchBcvRate);
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) pullFromServer(true);
+    });
+
+    loadLocal();
+    renderOrders();
+    pullFromServer(true);
+    fetchBcvRate();
+    setInterval(() => pullFromServer(true), POLL_MS);
+  </script>
+</body>
+</html>
