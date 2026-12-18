@@ -7,6 +7,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     .tabular-nums { font-variant-numeric: tabular-nums; }
+    details > summary { list-style: none; }
+    details > summary::-webkit-details-marker { display: none; }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen p-4 font-sans">
@@ -14,7 +16,7 @@
 
     <div id="err-box" class="hidden bg-red-950 border border-red-500 text-red-200 text-xs font-bold p-3 rounded-xl"></div>
 
-    <!-- Encabezado y reloj -->
+    <!-- 1. Encabezado y reloj -->
     <header class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
       <div>
         <div class="flex items-center gap-2 flex-wrap">
@@ -35,7 +37,15 @@
       </div>
     </header>
 
-    <!-- Pedidos desde OlaClick -->
+    <!-- 2. Lista de pedidos en despacho -->
+    <section class="space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-black uppercase tracking-wider text-slate-200">Pedidos en Despacho (<span id="count-active">0</span>)</h2>
+      </div>
+      <div id="orders-wrap" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- 3. Pedidos desde OlaClick -->
     <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -56,80 +66,79 @@
       <div id="oc-orders-wrap" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
     </section>
 
-    <!-- Carga manual / ajuste de tiempos -->
-    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-sm font-black uppercase tracking-wider text-slate-200">Carga Manual / Tiempos</h2>
-        <div class="flex gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
-          <button id="mode-accept" type="button" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-rose-600 text-white">
+    <!-- 4. Carga manual / ajuste de tiempos (desplegable) -->
+    <details id="manual-panel" class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+      <summary class="px-4 py-3.5 cursor-pointer flex flex-wrap items-center justify-between gap-2 hover:bg-slate-800/40 transition select-none">
+        <div class="flex items-center gap-2">
+          <h2 class="text-sm font-black uppercase tracking-wider text-slate-200">Carga Manual / Tiempos</h2>
+          <span class="text-[11px] text-slate-400 font-semibold">Toca para desplegar</span>
+        </div>
+        <div class="flex gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800" onclick="event.stopPropagation()">
+          <button id="mode-accept" type="button" class="px-3 py-1 rounded-lg text-xs font-extrabold bg-rose-600 text-white">
             Aceptación + Cocina
           </button>
-          <button id="mode-target" type="button" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-800 text-amber-300">
+          <button id="mode-target" type="button" class="px-3 py-1 rounded-lg text-xs font-extrabold bg-slate-800 text-amber-300">
             Hora Programada
           </button>
         </div>
-      </div>
+      </summary>
 
-      <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-        <div>
-          <label class="block text-xs font-bold text-slate-400 mb-1">Pedido / Cliente</label>
-          <input id="inp-name" type="text" placeholder="Ej: Pedido 7:30 PM"
-            class="w-full h-11 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-semibold" />
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold text-slate-400 mb-1">Fecha</label>
-          <input id="inp-date" type="date"
-            class="w-full h-11 px-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-extrabold tabular-nums" />
-        </div>
-
-        <div>
-          <label id="lbl-time" class="block text-xs font-bold text-slate-400 mb-1">Hora de aceptación</label>
-          <div class="flex gap-1.5">
-            <input id="inp-time" type="time"
-              class="w-full h-11 px-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-base font-extrabold tabular-nums" />
-            <button id="btn-now" type="button"
-              class="px-3 h-11 rounded-xl bg-slate-800 text-rose-400 text-xs font-black border border-slate-700">
-              AHORA
-            </button>
-          </div>
-        </div>
-
-        <div id="box-prep">
-          <label class="block text-xs font-bold text-slate-400 mb-1">Cocina (min) · Aviso (-15m)</label>
-          <div class="flex gap-1.5">
-            <input id="inp-prep" type="number" min="1" max="360" value="45"
-              class="w-full h-11 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-base font-extrabold tabular-nums" />
-            <input id="inp-lead" type="number" min="1" max="120" value="15" title="Minutos antes para pedir motorizado"
-              class="w-20 h-11 px-2 rounded-xl bg-slate-950 border border-amber-500/60 text-amber-300 text-base font-extrabold tabular-nums text-center" />
-          </div>
-        </div>
-      </div>
-
-      <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-6">
+      <div class="p-4 pt-2 border-t border-slate-800/80 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
           <div>
-            <span class="block text-[10px] uppercase text-slate-400 font-bold">Sale cocina</span>
-            <span id="prev-ready" class="text-lg font-black text-slate-200 tabular-nums">--:--</span>
+            <label class="block text-xs font-bold text-slate-400 mb-1">Pedido / Cliente</label>
+            <input id="inp-name" type="text" placeholder="Ej: Pedido 7:30 PM"
+              class="w-full h-11 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-semibold" />
           </div>
+
           <div>
-            <span class="block text-[10px] uppercase text-amber-400 font-bold">Pedir motorizado</span>
-            <span id="prev-req" class="text-2xl font-black text-amber-400 tabular-nums">--:--</span>
+            <label class="block text-xs font-bold text-slate-400 mb-1">Fecha</label>
+            <input id="inp-date" type="date"
+              class="w-full h-11 px-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-extrabold tabular-nums" />
+          </div>
+
+          <div>
+            <label id="lbl-time" class="block text-xs font-bold text-slate-400 mb-1">Hora de aceptación</label>
+            <div class="flex gap-1.5">
+              <input id="inp-time" type="time"
+                class="w-full h-11 px-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-base font-extrabold tabular-nums" />
+              <button id="btn-now" type="button"
+                class="px-3 h-11 rounded-xl bg-slate-800 text-rose-400 text-xs font-black border border-slate-700">
+                AHORA
+              </button>
+            </div>
+          </div>
+
+          <div id="box-prep">
+            <label class="block text-xs font-bold text-slate-400 mb-1">Cocina (min) · Aviso (-15m)</label>
+            <div class="flex gap-1.5">
+              <input id="inp-prep" type="number" min="1" max="360" value="45"
+                class="w-full h-11 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-base font-extrabold tabular-nums" />
+              <input id="inp-lead" type="number" min="1" max="120" value="15" title="Minutos antes para pedir motorizado"
+                class="w-20 h-11 px-2 rounded-xl bg-slate-950 border border-amber-500/60 text-amber-300 text-base font-extrabold tabular-nums text-center" />
+            </div>
           </div>
         </div>
 
-        <button id="btn-add" type="button"
-          class="px-5 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-sm tracking-wide shadow-lg">
-          AGREGAR PEDIDO
-        </button>
-      </div>
-    </section>
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-6">
+            <div>
+              <span class="block text-[10px] uppercase text-slate-400 font-bold">Sale cocina</span>
+              <span id="prev-ready" class="text-lg font-black text-slate-200 tabular-nums">--:--</span>
+            </div>
+            <div>
+              <span class="block text-[10px] uppercase text-amber-400 font-bold">Pedir motorizado</span>
+              <span id="prev-req" class="text-2xl font-black text-amber-400 tabular-nums">--:--</span>
+            </div>
+          </div>
 
-    <!-- Lista de pedidos en despacho -->
-    <section class="space-y-3">
-      <h2 class="text-sm font-black uppercase tracking-wider text-slate-200">Pedidos en Despacho (<span id="count-active">0</span>)</h2>
-      <div id="orders-wrap" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
-    </section>
+          <button id="btn-add" type="button"
+            class="px-5 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-sm tracking-wide shadow-lg">
+            AGREGAR PEDIDO
+          </button>
+        </div>
+      </div>
+    </details>
 
   </div>
 
@@ -396,14 +405,14 @@
       const boxPrep = document.getElementById('box-prep');
 
       if (m === 'target') {
-        bTgt.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-amber-500 text-slate-950';
-        bAcc.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-800 text-slate-300';
+        bTgt.className = 'px-3 py-1 rounded-lg text-xs font-extrabold bg-amber-500 text-slate-950';
+        bAcc.className = 'px-3 py-1 rounded-lg text-xs font-extrabold bg-slate-800 text-slate-300';
         lbl.textContent = 'Hora programada de salida';
         boxPrep.classList.add('hidden');
         document.getElementById('status-msg').textContent = 'Modo Hora Programada activo';
       } else {
-        bAcc.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-rose-600 text-white';
-        bTgt.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-800 text-amber-300';
+        bAcc.className = 'px-3 py-1 rounded-lg text-xs font-extrabold bg-rose-600 text-white';
+        bTgt.className = 'px-3 py-1 rounded-lg text-xs font-extrabold bg-slate-800 text-amber-300';
         lbl.textContent = 'Hora de aceptación';
         boxPrep.classList.remove('hidden');
         document.getElementById('status-msg').textContent = 'Modo Aceptación + Cocina activo';
@@ -457,6 +466,8 @@
       document.getElementById('inp-name').value = '';
       saveStateAndSync();
       render();
+      const panel = document.getElementById('manual-panel');
+      if (panel) panel.open = false;
       document.getElementById('status-msg').textContent = 'Agregado: pedir motorizado a las ' + fmt12(reqDate);
     }
 
@@ -684,6 +695,9 @@
       if (!oc) return;
 
       selectedOcUid = oc.uid;
+      const panel = document.getElementById('manual-panel');
+      if (panel) panel.open = true;
+
       const nameInput = document.getElementById('inp-name');
       const tag = [oc.id ? `#${oc.id}` : '', oc.whenBadge].filter(Boolean).join(' · ');
       const displayName = `${oc.customerName}${oc.area ? ' (' + oc.area + ')' : ''}${tag ? ' [' + tag + ']' : ''}`;
@@ -737,10 +751,24 @@
         const rawItems = Array.isArray(data) ? data : (data?.data || data?.orders || []);
 
         availableOcOrders = rawItems.map(normalizeOcItem);
-        const closedUids = new Set(availableOcOrders.filter(o => o.closed).map(o => o.uid));
+        const closedOrders = availableOcOrders.filter(o => o.closed);
+        const closedUids = new Set(closedOrders.map(o => o.uid));
+
         if (closedUids.size) {
           const prevLen = state.orders.length;
           state.orders = state.orders.filter(o => !o.sourceUid || !closedUids.has(o.sourceUid));
+
+          const hidden = getHiddenOcUids();
+          let hiddenChanged = false;
+          for (const uid of closedUids) {
+            if (hidden.delete(uid)) hiddenChanged = true;
+          }
+          if (hiddenChanged) {
+            try {
+              localStorage.setItem(OC_STORAGE_HIDDEN_KEY, JSON.stringify(Array.from(hidden)));
+            } catch (_) {}
+          }
+
           if (state.orders.length !== prevLen) {
             saveStateAndSync();
             render();
