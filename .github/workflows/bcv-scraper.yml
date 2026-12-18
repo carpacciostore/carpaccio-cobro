@@ -5,12 +5,17 @@ on:
     - cron: "0 * * * *"
   workflow_dispatch: {}
 
+concurrency:
+  group: bcv-scraper
+  cancel-in-progress: false
+
 permissions:
   contents: write
 
 jobs:
   update-bcv:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -24,16 +29,58 @@ jobs:
         id: scrape
         env:
           NODE_TLS_REJECT_UNAUTHORIZED: "0"
-        run: node scripts/scrape-bcv.mjs > bcv.json && cat bcv.json
+        run: |
+          set -euo pipefail
+          rm -f /tmp/bcv.json
+          for attempt in 1 2 3; do
+            echo "Intento $attempt de scraping..."
+            if node scripts/scrape-bcv.mjs > /tmp/bcv.json && node -e '
+              const fs = require("fs");
+              const data = JSON.parse(fs.readFileSync("/tmp/bcv.json", "utf8"));
+              const rate = Number(data?.rate);
+              if (!Number.isFinite(rate) || rate <= 0) {
+                throw new Error("JSON sin rate válido");
+              }
+            '; then
+              cp /tmp/bcv.json bcv.json
+              cat bcv.json
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "No se obtuvo un bcv.json válido; se conserva la rama bcv-data actual."
+          exit 1
 
       - name: Publish bcv.json to bcv-data branch
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          cp bcv.json /tmp/bcv.json
-          git checkout --orphan bcv-data-tmp
-          git reset --hard
-          cp /tmp/bcv.json bcv.json
-          git add bcv.json
-          git commit -m "Update BCV rate $(date -u +'%Y-%m-%d %H:%M UTC')"
-          git push -f origin HEAD:bcv-data
+
+          git fetch origin bcv-data:bcv-data || true
+          WORKTREE_DIR="/tmp/bcv-data-worktree"
+          rm -rf "$WORKTREE_DIR"
+
+          if git show-ref --verify --quiet refs/heads/bcv-data; then
+            git worktree add "$WORKTREE_DIR" bcv-data
+            cp /tmp/bcv.json "$WORKTREE_DIR/bcv.json"
+            (
+              cd "$WORKTREE_DIR"
+              if git diff --quiet -- bcv.json; then
+                echo "Sin cambios en bcv.json; no se crea commit."
+                exit 0
+              fi
+              git add bcv.json
+              git commit -m "Update BCV rate $(date -u +'%Y-%m-%d %H:%M UTC')"
+              git push origin HEAD:bcv-data
+            )
+            git worktree remove --force "$WORKTREE_DIR"
+          else
+            cp /tmp/bcv.json /tmp/bcv.json.bak
+            git checkout --orphan bcv-data-tmp
+            git reset --hard
+            cp /tmp/bcv.json.bak bcv.json
+            git add bcv.json
+            git commit -m "Init BCV rate $(date -u +'%Y-%m-%d %H:%M UTC')"
+            git push -f origin HEAD:bcv-data
+          fi
