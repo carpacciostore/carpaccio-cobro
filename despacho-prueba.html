@@ -40,7 +40,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-sm font-black uppercase tracking-wider text-emerald-400">Pedidos desde OlaClick</h2>
-          <p id="oc-sync-status" class="text-xs text-slate-400">Toca sincronizar para traer los pedidos de hoy.</p>
+          <p id="oc-sync-status" class="text-xs text-slate-400">Toca sincronizar para traer los pedidos abiertos.</p>
         </div>
         <div class="flex items-center gap-2">
           <label class="flex items-center gap-1.5 text-xs text-slate-300 bg-slate-950 border border-slate-800 px-2.5 py-1.5 rounded-xl cursor-pointer">
@@ -145,7 +145,7 @@
     const SYNC_POLL_MS = 12000;
 
     const state = {
-      mode: 'accept', // 'accept' | 'target'
+      mode: 'accept',
       sound: true,
       orders: [],
       updatedAt: 0,
@@ -154,6 +154,7 @@
     };
 
     let availableOcOrders = [];
+    let selectedOcUid = null;
     let isPushingDispatch = false;
     let isPullingDispatch = false;
 
@@ -165,8 +166,6 @@
         pill.className = 'text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
       } else if (tone === 'warn') {
         pill.className = 'text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40';
-      } else if (tone === 'err') {
-        pill.className = 'text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40';
       } else {
         pill.className = 'text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700';
       }
@@ -265,9 +264,7 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return;
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed.orders)) {
-          state.orders = sanitizeOrdersList(parsed.orders);
-        }
+        if (Array.isArray(parsed.orders)) state.orders = sanitizeOrdersList(parsed.orders);
         if (typeof parsed.sound === 'boolean') state.sound = parsed.sound;
         if (typeof parsed.updatedAt === 'number') state.updatedAt = parsed.updatedAt;
       } catch (_) {}
@@ -316,9 +313,7 @@
       const mm = parseInt(parts[1], 10);
       if (isNaN(hh) || isNaN(mm)) return now;
       const d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0, 0);
-      if (isTarget && d.getTime() < now.getTime() - 2 * 3600000) {
-        d.setDate(d.getDate() + 1);
-      }
+      if (isTarget && d.getTime() < now.getTime() - 2 * 3600000) d.setDate(d.getDate() + 1);
       return d;
     }
 
@@ -372,20 +367,14 @@
       const now = Date.now();
       if (now - state.lastAlarm < 2500) return;
       state.lastAlarm = now;
-
-      try {
-        if (navigator.vibrate) navigator.vibrate([350, 120, 350, 120, 500]);
-      } catch (_) {}
-
+      try { if (navigator.vibrate) navigator.vibrate([350, 120, 350, 120, 500]); } catch (_) {}
       try {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!state.audioCtx && AC) state.audioCtx = new AC();
         if (!state.audioCtx) return;
         if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
-
         const t = state.audioCtx.currentTime;
-        const notes = [1046.5, 1318.5, 1568];
-        notes.forEach((freq, i) => {
+        [1046.5, 1318.5, 1568].forEach((freq, i) => {
           const osc = state.audioCtx.createOscillator();
           const gain = state.audioCtx.createGain();
           osc.type = 'sawtooth';
@@ -403,8 +392,8 @@
     function addOrder() {
       const nameVal = document.getElementById('inp-name').value.trim();
       const { readyDate, reqDate } = calcTimes();
-      const matchedOc = nameVal
-        ? availableOcOrders.find(oc => `${oc.customerName}${oc.area ? ' (' + oc.area + ')' : ''}` === nameVal)
+      const matchedOc = selectedOcUid
+        ? availableOcOrders.find(oc => oc.uid === selectedOcUid)
         : null;
       const order = {
         id: String(Date.now()) + '_' + Math.floor(Math.random() * 1000),
@@ -414,6 +403,7 @@
         reqTs: reqDate.getTime(),
         done: false
       };
+      selectedOcUid = null;
       state.orders.unshift(order);
       document.getElementById('inp-name').value = '';
       saveStateAndSync();
@@ -441,7 +431,7 @@
 
       if (state.orders.length === 0) {
         wrap.innerHTML = '<div class="col-span-full bg-slate-900/60 border border-dashed border-slate-800 rounded-2xl p-6 text-center text-slate-400 text-sm">Sin pedidos en despacho aún.</div>';
-        if (typeof renderOcOrdersList === 'function') renderOcOrdersList();
+        renderOcOrdersList();
         return;
       }
 
@@ -451,12 +441,10 @@
       wrap.innerHTML = state.orders.map(o => {
         const diff = o.reqTs - nowMs;
         if (!o.done && diff <= 0) alarmNeeded = true;
-
         const minsLeft = Math.ceil(Math.abs(diff) / 60000);
         const statusText = o.done
           ? 'MOTORIZADO PEDIDO'
           : (diff <= 0 ? ('¡PEDIR YA! (hace ' + minsLeft + 'm)') : ('Faltan ~' + minsLeft + ' min'));
-
         const cardStyle = o.done
           ? 'bg-slate-900/60 border-slate-800 opacity-75'
           : (diff <= 0 ? 'bg-red-950/70 border-red-500' : 'bg-slate-900 border-emerald-500/50');
@@ -480,22 +468,40 @@
       }).join('');
 
       if (alarmNeeded) triggerHardAlarm();
-      if (typeof renderOcOrdersList === 'function') renderOcOrdersList();
+      renderOcOrdersList();
     }
 
-    function getCaracasTodayStr() {
+    function getCaracasDateOffsetStr(daysOffset = 0) {
+      const base = new Date(Date.now() + daysOffset * 86400000);
       const parts = new Intl.DateTimeFormat('en-CA', {
         timeZone: 'America/Caracas',
         year: 'numeric',
         month: '2-digit',
         day: '2-digit'
-      }).formatToParts(new Date());
+      }).formatToParts(base);
       const y = parts.find(p => p.type === 'year')?.value;
       const m = parts.find(p => p.type === 'month')?.value;
       const d = parts.find(p => p.type === 'day')?.value;
       if (y && m && d) return `${y}-${m}-${d}`;
-      const now = new Date();
-      return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+      return `${base.getFullYear()}-${pad2(base.getMonth() + 1)}-${pad2(base.getDate())}`;
+    }
+
+    function getCaracasTodayStr() { return getCaracasDateOffsetStr(0); }
+
+    function formatCaracasDateTimeParts(rawDateStr) {
+      if (!rawDateStr) return null;
+      const d = new Date(rawDateStr);
+      if (isNaN(d.getTime())) return null;
+      const dateStr = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Caracas', year: 'numeric', month: '2-digit', day: '2-digit'
+      }).format(d);
+      const shortDate = new Intl.DateTimeFormat('es-VE', {
+        timeZone: 'America/Caracas', day: '2-digit', month: '2-digit'
+      }).format(d);
+      const time24 = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'America/Caracas', hour: '2-digit', minute: '2-digit', hour12: false
+      }).format(d);
+      return { dateObj: d, dateStr, shortDate, time12: fmt12(d), time24 };
     }
 
     function mapOcServiceType(typeStr) {
@@ -509,30 +515,17 @@
 
     function isClosedOcStatus(rawOrder) {
       const statusVal = String(
-        rawOrder.status ??
-        rawOrder.statusLabel ??
-        rawOrder.status_label ??
-        rawOrder.order_status ??
-        rawOrder.current_status ??
-        rawOrder.state ??
-        rawOrder.fulfillment_status ??
-        ''
+        rawOrder.status ?? rawOrder.statusLabel ?? rawOrder.status_label ??
+        rawOrder.order_status ?? rawOrder.current_status ?? rawOrder.state ??
+        rawOrder.fulfillment_status ?? ''
       ).toLowerCase();
-      if (rawOrder.closed === true || rawOrder.is_closed === true || rawOrder.archived === true || rawOrder.completed === true) {
-        return true;
-      }
-      if (rawOrder.closedAt || rawOrder.closed_at || rawOrder.finishedAt || rawOrder.finished_at || rawOrder.deliveredAt || rawOrder.delivered_at) {
-        return true;
-      }
+      if (rawOrder.closed === true || rawOrder.is_closed === true || rawOrder.archived === true || rawOrder.completed === true) return true;
+      if (rawOrder.closedAt || rawOrder.closed_at || rawOrder.finishedAt || rawOrder.finished_at || rawOrder.deliveredAt || rawOrder.delivered_at) return true;
       return [
-        'closed', 'cerrado', 'cerrada',
-        'completed', 'completado', 'completada',
-        'delivered', 'entregado', 'entregada',
-        'cancelled', 'cancelado', 'cancelada', 'canceled',
-        'finished', 'finalizado', 'finalizada',
-        'finalized', 'finalizada',
-        'archived', 'archivado', 'archivada',
-        'done', 'listo', 'despachado', 'despachada'
+        'closed', 'cerrado', 'cerrada', 'completed', 'completado', 'completada',
+        'delivered', 'entregado', 'entregada', 'cancelled', 'cancelado', 'cancelada',
+        'canceled', 'finished', 'finalizado', 'finalizada', 'finalized',
+        'archived', 'archivado', 'archivada', 'done', 'listo', 'despachado', 'despachada'
       ].some(tag => statusVal.includes(tag));
     }
 
@@ -541,18 +534,14 @@
         const raw = localStorage.getItem(OC_STORAGE_HIDDEN_KEY);
         const arr = raw ? JSON.parse(raw) : [];
         return new Set(Array.isArray(arr) ? arr : []);
-      } catch (_) {
-        return new Set();
-      }
+      } catch (_) { return new Set(); }
     }
 
     function hideOcOrder(encodedUid) {
       const uid = decodeURIComponent(encodedUid);
       const hidden = getHiddenOcUids();
       hidden.add(uid);
-      try {
-        localStorage.setItem(OC_STORAGE_HIDDEN_KEY, JSON.stringify(Array.from(hidden)));
-      } catch (_) {}
+      try { localStorage.setItem(OC_STORAGE_HIDDEN_KEY, JSON.stringify(Array.from(hidden))); } catch (_) {}
       renderOcOrdersList();
     }
 
@@ -562,9 +551,7 @@
         if (!raw) return [];
         const parsed = JSON.parse(raw);
         return Array.isArray(parsed) ? parsed.map(normalizeOcItem) : [];
-      } catch (_) {
-        return [];
-      }
+      } catch (_) { return []; }
     }
 
     function normalizeOcItem(rawOrder) {
@@ -573,20 +560,46 @@
         status: rawOrder.status ?? rawOrder.order?.status ?? rawOrder.delivery_status ?? rawOrder.statusName ?? rawOrder.status_name ?? ''
       };
       const customerName = mergedOrder.customerName || mergedOrder.client?.name || mergedOrder.customer?.name || mergedOrder.customer_name || 'Cliente';
-      const orderNum = String(mergedOrder.id ?? mergedOrder.daily_id ?? mergedOrder.code ?? mergedOrder.order_number ?? '');
+      const orderNum = String(mergedOrder.daily_id ?? mergedOrder.order_number ?? mergedOrder.code ?? mergedOrder.id ?? '');
       const deliveryType = mergedOrder.type || mapOcServiceType(mergedOrder.service_type || mergedOrder.type || mergedOrder.delivery_type || mergedOrder.modality);
       const area = mergedOrder.area || mergedOrder.address?.area || '';
       const createdAt = mergedOrder.createdAt || mergedOrder.created_at || '';
+
+      const scheduledRaw =
+        mergedOrder.scheduled_at || mergedOrder.scheduledAt || mergedOrder.scheduled_for ||
+        mergedOrder.delivery_time || mergedOrder.delivery_at ||
+        mergedOrder.delivery?.scheduled_at || mergedOrder.delivery?.scheduled_for || mergedOrder.delivery?.date || '';
+
+      const todayStr = getCaracasTodayStr();
+      const createdParts = formatCaracasDateTimeParts(createdAt);
+      const schedParts = formatCaracasDateTimeParts(scheduledRaw);
+      const isFutureScheduled = Boolean(schedParts && schedParts.dateStr > todayStr);
+
+      const rawTotal = mergedOrder.total ?? mergedOrder.amount ?? mergedOrder.total_amount ?? mergedOrder.order_total ?? null;
+      const totalLabel = (rawTotal !== null && rawTotal !== '' && !isNaN(Number(rawTotal)))
+        ? `$${Number(rawTotal).toFixed(2)}`
+        : '';
+
       const closed = Boolean(mergedOrder.closed) || isClosedOcStatus(mergedOrder);
+      const whenBadge = schedParts
+        ? `${schedParts.dateStr === todayStr ? 'Hoy' : schedParts.shortDate} · ${schedParts.time12}`
+        : (createdParts
+            ? `${createdParts.dateStr === todayStr ? 'Hoy' : createdParts.shortDate} · ${createdParts.time12}`
+            : (rawOrder.timeAgo || 'Hoy'));
+
       return {
-        uid: `${customerName}__${area}__${createdAt || orderNum}`,
+        uid: `${orderNum}__${customerName}__${scheduledRaw || createdAt}`,
         id: orderNum,
         customerName,
         type: deliveryType,
         area,
         createdAt,
-        closed,
-        timeLabel: rawOrder.timeAgo || (createdAt ? fmt12(new Date(createdAt)) : 'Hoy')
+        scheduledRaw,
+        schedParts,
+        isFutureScheduled,
+        whenBadge,
+        totalLabel,
+        closed
       };
     }
 
@@ -611,12 +624,15 @@
       wrap.innerHTML = filtered.map(oc => {
         const alreadyInDispatch = activeSourceIds.has(oc.uid);
         const label = `${oc.customerName}${oc.area ? ' (' + oc.area + ')' : ''}`;
+        const metaParts = [oc.id ? `#${oc.id}` : '', oc.totalLabel || ''].filter(Boolean).join(' · ');
+
         return `
-          <div class="bg-slate-950 border ${alreadyInDispatch ? 'border-emerald-700/60 opacity-75' : 'border-slate-800'} rounded-xl p-3 flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5 text-[11px] font-bold">
+          <div class="bg-slate-950 border ${alreadyInDispatch ? 'border-emerald-700/60 opacity-75' : (oc.isFutureScheduled ? 'border-amber-500/40' : 'border-slate-800')} rounded-xl p-3 flex items-center justify-between gap-2">
+            <div class="min-w-0 space-y-0.5">
+              <div class="flex items-center gap-1.5 text-[11px] font-bold flex-wrap">
                 <span class="text-sky-400 uppercase">${oc.type}</span>
-                <span class="text-slate-500">• ${oc.timeLabel}</span>
+                <span class="${oc.isFutureScheduled ? 'text-amber-300 font-black' : 'text-slate-400'}">• ${oc.whenBadge}</span>
+                ${metaParts ? `<span class="text-slate-400">• ${metaParts}</span>` : ''}
               </div>
               <div class="text-sm font-extrabold text-white truncate">${label}</div>
             </div>
@@ -640,90 +656,80 @@
       const oc = availableOcOrders.find(item => item.uid === uid);
       if (!oc) return;
 
+      selectedOcUid = oc.uid;
       const nameInput = document.getElementById('inp-name');
-      const displayName = `${oc.customerName}${oc.area ? ' (' + oc.area + ')' : ''}`;
+      const tag = [oc.id ? `#${oc.id}` : '', oc.whenBadge].filter(Boolean).join(' · ');
+      const displayName = `${oc.customerName}${oc.area ? ' (' + oc.area + ')' : ''}${tag ? ' [' + tag + ']' : ''}`;
       if (nameInput) {
         nameInput.value = displayName;
         nameInput.focus();
       }
-      document.getElementById('status-msg').textContent = `Selecciona la hora de salida o minutos de cocina para ${displayName} y toca AGREGAR PEDIDO`;
+      if (oc.schedParts?.time24) {
+        setMode('target');
+        document.getElementById('inp-time').value = oc.schedParts.time24;
+        updatePreview();
+      }
+      document.getElementById('status-msg').textContent = `Listo para agregar ${displayName} — verifica hora y toca AGREGAR PEDIDO`;
     }
 
-function getCaracasDateOffsetStr(daysOffset = 0) {
-  const base = new Date(Date.now() + daysOffset * 86400000);
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Caracas',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit'
-  }).formatToParts(base);
-  const y = parts.find(p => p.type === 'year')?.value;
-  const m = parts.find(p => p.type === 'month')?.value;
-  const d = parts.find(p => p.type === 'day')?.value;
-  if (y && m && d) return `${y}-${m}-${d}`;
-  return `${base.getFullYear()}-${pad2(base.getMonth() + 1)}-${pad2(base.getDate())}`;
-}
+    async function syncOrdersFromOlaClick() {
+      const btn = document.getElementById('btn-sync-olaclick');
+      const statusEl = document.getElementById('oc-sync-status');
+      if (btn) btn.classList.add('opacity-60');
 
-async function syncOrdersFromOlaClick() {
-  const btn = document.getElementById('btn-sync-olaclick');
-  const statusEl = document.getElementById('oc-sync-status');
-  if (btn) btn.classList.add('opacity-60');
+      const cached = loadCachedOcOrders();
+      if (cached.length && !availableOcOrders.length) {
+        availableOcOrders = cached;
+        renderOcOrdersList();
+      }
 
-  const cached = loadCachedOcOrders();
-  if (cached.length && !availableOcOrders.length) {
-    availableOcOrders = cached;
-    renderOcOrdersList();
-  }
+      try {
+        const startDate = getCaracasDateOffsetStr(-7);
+        const endDate = getCaracasDateOffsetStr(30);
+        const params = new URLSearchParams({
+          page: '1',
+          per_page: '50',
+          'filter[start_date]': startDate,
+          'filter[end_date]': endDate
+        });
+        const companyId = (localStorage.getItem(OC_STORAGE_COMPANY_KEY) || '').trim();
+        if (companyId) params.set('company_id', companyId);
 
-  try {
-    const startDate = getCaracasDateOffsetStr(-15);
-    const endDate = getCaracasDateOffsetStr(30);
-    const params = new URLSearchParams({
-      page: '1',
-      per_page: '50',
-      'filter[start_date]': startDate,
-      'filter[end_date]': endDate
-    });
-    const companyId = (localStorage.getItem(OC_STORAGE_COMPANY_KEY) || '').trim();
-    if (companyId) params.set('company_id', companyId);
+        const res = await fetch(`${OC_PROXY_URL}?${params.toString()}`, {
+          method: 'GET',
+          headers: { 'Accept': 'application/json' }
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const rawItems = Array.isArray(data) ? data : (data?.data || data?.orders || []);
 
-    const res = await fetch(`${OC_PROXY_URL}?${params.toString()}`, {
-      method: 'GET',
-      headers: { 'Accept': 'application/json' }
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    const rawItems = Array.isArray(data) ? data : (data?.data || data?.orders || []);
-
-    availableOcOrders = rawItems.map(normalizeOcItem);
-
-    const closedUids = new Set(availableOcOrders.filter(o => o.closed).map(o => o.uid));
-    if (closedUids.size) {
-      const prevLen = state.orders.length;
-      state.orders = state.orders.filter(o => !o.sourceUid || !closedUids.has(o.sourceUid));
-      if (state.orders.length !== prevLen) {
-        saveStateAndSync();
-        render();
+        availableOcOrders = rawItems.map(normalizeOcItem);
+        const closedUids = new Set(availableOcOrders.filter(o => o.closed).map(o => o.uid));
+        if (closedUids.size) {
+          const prevLen = state.orders.length;
+          state.orders = state.orders.filter(o => !o.sourceUid || !closedUids.has(o.sourceUid));
+          if (state.orders.length !== prevLen) {
+            saveStateAndSync();
+            render();
+          }
+        }
+        const openCount = availableOcOrders.filter(o => !o.closed).length;
+        localStorage.setItem(OC_STORAGE_ORDERS_KEY, JSON.stringify(availableOcOrders));
+        renderOcOrdersList();
+        if (statusEl) {
+          statusEl.textContent = `Sincronizado (${openCount} pedidos abiertos · ${startDate} a ${endDate})`;
+        }
+      } catch (_) {
+        if (statusEl) {
+          statusEl.textContent = availableOcOrders.length
+            ? `Mostrando pedidos guardados (${availableOcOrders.length})`
+            : 'Sin conexión directa ahora; puedes usar carga manual.';
+        }
+      } finally {
+        if (btn) btn.classList.remove('opacity-60');
       }
     }
 
-    const openCount = availableOcOrders.filter(o => !o.closed).length;
-    localStorage.setItem(OC_STORAGE_ORDERS_KEY, JSON.stringify(availableOcOrders));
-    renderOcOrdersList();
-    if (statusEl) {
-      statusEl.textContent = `Sincronizado (${openCount} pedidos abiertos · ${startDate} a ${endDate})`;
-    }
-  } catch (_) {
-    if (statusEl) {
-      statusEl.textContent = availableOcOrders.length
-        ? `Mostrando pedidos guardados (${availableOcOrders.length})`
-        : 'Sin conexión directa ahora; puedes usar carga manual.';
-    }
-  } finally {
-    if (btn) btn.classList.remove('opacity-60');
-  }
-}
-    
     document.getElementById('mode-accept').addEventListener('click', () => setMode('accept'));
     document.getElementById('mode-target').addEventListener('click', () => setMode('target'));
     document.getElementById('btn-now').addEventListener('click', setNow);
