@@ -650,69 +650,60 @@
     }
 
     async function syncOrdersFromOlaClick() {
-      const btn = document.getElementById('btn-sync-olaclick');
-      const statusEl = document.getElementById('oc-sync-status');
-      if (btn) btn.classList.add('opacity-60');
+  const btn = document.getElementById('btn-sync-olaclick');
+  const statusEl = document.getElementById('oc-sync-status');
+  if (btn) btn.classList.add('opacity-60');
 
-      const cached = loadCachedOcOrders();
-      if (cached.length && !availableOcOrders.length) {
-        availableOcOrders = cached;
-        renderOcOrdersList();
-      }
+  const cached = loadCachedOcOrders();
+  if (cached.length && !availableOcOrders.length) {
+    availableOcOrders = cached;
+    renderOcOrdersList();
+  }
 
-      try {
-        const todayStr = getCaracasTodayStr();
-        const params = new URLSearchParams({
-          page: '1',
-          per_page: '25',
-          'filter[start_date]': todayStr,
-          'filter[end_date]': todayStr
-        });
-        const companyId = (localStorage.getItem(OC_STORAGE_COMPANY_KEY) || '').trim();
-        if (companyId) params.set('company_id', companyId);
+  try {
+    const params = new URLSearchParams({
+      page: '1',
+      per_page: '100'
+    });
+    const companyId = (localStorage.getItem(OC_STORAGE_COMPANY_KEY) || '').trim();
+    if (companyId) params.set('company_id', companyId);
 
-        const res = await fetch(`${OC_PROXY_URL}?${params.toString()}`, {
-          method: 'GET',
-          headers: { 'Accept': 'application/json' }
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        const rawItems = Array.isArray(data) ? data : (data?.data || data?.orders || []);
-        if (rawItems.length && rawItems[0]) {
-          console.log('[OlaClick sample keys & status fields]:', Object.keys(rawItems[0]), {
-            status: rawItems[0].status,
-            order_status: rawItems[0].order_status,
-            state: rawItems[0].state,
-            fulfillment_status: rawItems[0].fulfillment_status,
-            raw: rawItems[0]
-          });
-        }
-        availableOcOrders = rawItems.map(normalizeOcItem);
-        const closedUids = new Set(availableOcOrders.filter(o => o.closed).map(o => o.uid));
-        if (closedUids.size) {
-          const prevLen = state.orders.length;
-          state.orders = state.orders.filter(o => !o.sourceUid || !closedUids.has(o.sourceUid));
-          if (state.orders.length !== prevLen) {
-            saveStateAndSync();
-            render();
-          }
-        }
-        const openCount = availableOcOrders.filter(o => !o.closed).length;
-        localStorage.setItem(OC_STORAGE_ORDERS_KEY, JSON.stringify(availableOcOrders));
-        renderOcOrdersList();
-        if (statusEl) {
-          statusEl.textContent = `Sincronizado (${openCount} pedidos abiertos hoy ${todayStr})`;
-        }
-      } catch (err) {
-        if (statusEl) {
-          statusEl.textContent = availableOcOrders.length
-            ? `Mostrando pedidos guardados (${availableOcOrders.length})`
-            : 'Sin conexión directa ahora; puedes usar carga manual.';
-        }
-      } finally {
-        if (btn) btn.classList.remove('opacity-60');
+    const res = await fetch(`${OC_PROXY_URL}?${params.toString()}`, {
+      method: 'GET',
+      headers: { 'Accept': 'application/json' }
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const rawItems = Array.isArray(data) ? data : (data?.data || data?.orders || []);
+
+    availableOcOrders = rawItems.map(normalizeOcItem);
+
+    const closedUids = new Set(availableOcOrders.filter(o => o.closed).map(o => o.uid));
+    if (closedUids.size) {
+      const prevLen = state.orders.length;
+      state.orders = state.orders.filter(o => !o.sourceUid || !closedUids.has(o.sourceUid));
+      if (state.orders.length !== prevLen) {
+        saveStateAndSync();
+        render();
       }
     }
+
+    const openCount = availableOcOrders.filter(o => !o.closed).length;
+    localStorage.setItem(OC_STORAGE_ORDERS_KEY, JSON.stringify(availableOcOrders));
+    renderOcOrdersList();
+    if (statusEl) {
+      statusEl.textContent = `Sincronizado (${openCount} pedidos abiertos por estatus)`;
+    }
+  } catch (_) {
+    if (statusEl) {
+      statusEl.textContent = availableOcOrders.length
+        ? `Mostrando pedidos guardados (${availableOcOrders.length})`
+        : 'Sin conexión directa ahora; puedes usar carga manual.';
+    }
+  } finally {
+    if (btn) btn.classList.remove('opacity-60');
+  }
+}
 
     document.getElementById('mode-accept').addEventListener('click', () => setMode('accept'));
     document.getElementById('mode-target').addEventListener('click', () => setMode('target'));
