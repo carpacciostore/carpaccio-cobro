@@ -649,7 +649,22 @@
       document.getElementById('status-msg').textContent = `Selecciona la hora de salida o minutos de cocina para ${displayName} y toca AGREGAR PEDIDO`;
     }
 
-    async function syncOrdersFromOlaClick() {
+function getCaracasDateOffsetStr(daysOffset = 0) {
+  const base = new Date(Date.now() + daysOffset * 86400000);
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Caracas',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).formatToParts(base);
+  const y = parts.find(p => p.type === 'year')?.value;
+  const m = parts.find(p => p.type === 'month')?.value;
+  const d = parts.find(p => p.type === 'day')?.value;
+  if (y && m && d) return `${y}-${m}-${d}`;
+  return `${base.getFullYear()}-${pad2(base.getMonth() + 1)}-${pad2(base.getDate())}`;
+}
+
+async function syncOrdersFromOlaClick() {
   const btn = document.getElementById('btn-sync-olaclick');
   const statusEl = document.getElementById('oc-sync-status');
   if (btn) btn.classList.add('opacity-60');
@@ -661,9 +676,13 @@
   }
 
   try {
+    const startDate = getCaracasDateOffsetStr(0);
+    const endDate = getCaracasDateOffsetStr(30);
     const params = new URLSearchParams({
       page: '1',
-      per_page: '100'
+      per_page: '50',
+      'filter[start_date]': startDate,
+      'filter[end_date]': endDate
     });
     const companyId = (localStorage.getItem(OC_STORAGE_COMPANY_KEY) || '').trim();
     if (companyId) params.set('company_id', companyId);
@@ -692,7 +711,7 @@
     localStorage.setItem(OC_STORAGE_ORDERS_KEY, JSON.stringify(availableOcOrders));
     renderOcOrdersList();
     if (statusEl) {
-      statusEl.textContent = `Sincronizado (${openCount} pedidos abiertos por estatus)`;
+      statusEl.textContent = `Sincronizado (${openCount} pedidos abiertos · ${startDate} a ${endDate})`;
     }
   } catch (_) {
     if (statusEl) {
@@ -704,7 +723,7 @@
     if (btn) btn.classList.remove('opacity-60');
   }
 }
-
+    
     document.getElementById('mode-accept').addEventListener('click', () => setMode('accept'));
     document.getElementById('mode-target').addEventListener('click', () => setMode('target'));
     document.getElementById('btn-now').addEventListener('click', setNow);
