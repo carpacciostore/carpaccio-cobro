@@ -70,11 +70,17 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
         <div>
           <label class="block text-xs font-bold text-slate-400 mb-1">Pedido / Cliente</label>
           <input id="inp-name" type="text" placeholder="Ej: Pedido 7:30 PM"
             class="w-full h-11 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-semibold" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-400 mb-1">Fecha</label>
+          <input id="inp-date" type="date"
+            class="w-full h-11 px-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-extrabold tabular-nums" />
         </div>
 
         <div>
@@ -299,21 +305,64 @@
       return h12 + ':' + m + ':' + s + ' ' + ap;
     }
 
+    function getCaracasDateOffsetStr(daysOffset = 0) {
+      const base = new Date(Date.now() + daysOffset * 86400000);
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Caracas',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).formatToParts(base);
+      const y = parts.find(p => p.type === 'year')?.value;
+      const m = parts.find(p => p.type === 'month')?.value;
+      const d = parts.find(p => p.type === 'day')?.value;
+      if (y && m && d) return `${y}-${m}-${d}`;
+      return `${base.getFullYear()}-${pad2(base.getMonth() + 1)}-${pad2(base.getDate())}`;
+    }
+
+    function getCaracasTodayStr() { return getCaracasDateOffsetStr(0); }
+
+    function formatCaracasDateTimeParts(rawDateStr) {
+      if (!rawDateStr) return null;
+      const d = new Date(rawDateStr);
+      if (isNaN(d.getTime())) return null;
+      const dateStr = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Caracas', year: 'numeric', month: '2-digit', day: '2-digit'
+      }).format(d);
+      const shortDate = new Intl.DateTimeFormat('es-VE', {
+        timeZone: 'America/Caracas', day: '2-digit', month: '2-digit'
+      }).format(d);
+      const time24 = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'America/Caracas', hour: '2-digit', minute: '2-digit', hour12: false
+      }).format(d);
+      return { dateObj: d, dateStr, shortDate, time12: fmt12(d), time24 };
+    }
+
     function setNow() {
       const now = new Date();
+      const dateEl = document.getElementById('inp-date');
+      if (dateEl && !dateEl.value) dateEl.value = getCaracasTodayStr();
       document.getElementById('inp-time').value = pad2(now.getHours()) + ':' + pad2(now.getMinutes());
       updatePreview();
     }
 
     function parseTime(str, isTarget) {
       const now = new Date();
-      if (!str || str.indexOf(':') === -1) return now;
+      const dateStr = (document.getElementById('inp-date')?.value || getCaracasTodayStr()).trim();
+      const [yStr, mStr, dStr] = dateStr.split('-');
+      const year = parseInt(yStr, 10) || now.getFullYear();
+      const month = (parseInt(mStr, 10) || (now.getMonth() + 1)) - 1;
+      const day = parseInt(dStr, 10) || now.getDate();
+
+      if (!str || str.indexOf(':') === -1) return new Date(year, month, day, now.getHours(), now.getMinutes(), 0, 0);
       const parts = str.split(':');
       const hh = parseInt(parts[0], 10);
       const mm = parseInt(parts[1], 10);
-      if (isNaN(hh) || isNaN(mm)) return now;
-      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0, 0);
-      if (isTarget && d.getTime() < now.getTime() - 2 * 3600000) d.setDate(d.getDate() + 1);
+      if (isNaN(hh) || isNaN(mm)) return new Date(year, month, day, now.getHours(), now.getMinutes(), 0, 0);
+
+      const d = new Date(year, month, day, hh, mm, 0, 0);
+      const isToday = dateStr === getCaracasTodayStr();
+      if (isToday && isTarget && d.getTime() < now.getTime() - 2 * 3600000) d.setDate(d.getDate() + 1);
       return d;
     }
 
@@ -436,31 +485,39 @@
       }
 
       const nowMs = Date.now();
+      const todayStr = getCaracasTodayStr();
       let alarmNeeded = false;
 
       wrap.innerHTML = state.orders.map(o => {
+        const reqParts = formatCaracasDateTimeParts(o.reqTs);
+        const isFutureOrder = Boolean(reqParts && reqParts.dateStr > todayStr);
         const diff = o.reqTs - nowMs;
-        if (!o.done && diff <= 0) alarmNeeded = true;
+        if (!o.done && !isFutureOrder && diff <= 0) alarmNeeded = true;
         const minsLeft = Math.ceil(Math.abs(diff) / 60000);
         const statusText = o.done
           ? 'MOTORIZADO PEDIDO'
-          : (diff <= 0 ? ('¡PEDIR YA! (hace ' + minsLeft + 'm)') : ('Faltan ~' + minsLeft + ' min'));
+          : (isFutureOrder
+              ? `PROGRAMADO ${reqParts.shortDate}`
+              : (diff <= 0 ? ('¡PEDIR YA! (hace ' + minsLeft + 'm)') : ('Faltan ~' + minsLeft + ' min')));
         const cardStyle = o.done
           ? 'bg-slate-900/60 border-slate-800 opacity-75'
-          : (diff <= 0 ? 'bg-red-950/70 border-red-500' : 'bg-slate-900 border-emerald-500/50');
+          : (isFutureOrder
+              ? 'bg-slate-900 border-amber-500/50'
+              : (diff <= 0 ? 'bg-red-950/70 border-red-500' : 'bg-slate-900 border-emerald-500/50'));
+        const datePrefix = (reqParts && reqParts.dateStr !== todayStr) ? `${reqParts.shortDate} · ` : '';
 
         return `
           <div class="border-2 ${cardStyle} rounded-2xl p-4 space-y-3">
             <div class="flex items-center justify-between gap-2">
               <div>
-                <span class="text-[11px] font-black uppercase ${o.done ? 'text-sky-400' : (diff <= 0 ? 'text-red-300' : 'text-emerald-400')}">${statusText}</span>
+                <span class="text-[11px] font-black uppercase ${o.done ? 'text-sky-400' : (isFutureOrder ? 'text-amber-300' : (diff <= 0 ? 'text-red-300' : 'text-emerald-400'))}">${statusText}</span>
                 <h3 class="text-base font-black text-white">${o.name}</h3>
               </div>
               <button type="button" onclick="removeOrder('${o.id}')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs text-slate-300 font-bold">X</button>
             </div>
             <div class="flex justify-between text-xs bg-slate-950/80 p-2.5 rounded-xl">
-              <span>Pedir: <strong class="text-amber-400 tabular-nums">${fmt12(new Date(o.reqTs))}</strong></span>
-              <span>Sale: <strong class="text-slate-200 tabular-nums">${fmt12(new Date(o.readyTs))}</strong></span>
+              <span>Pedir: <strong class="text-amber-400 tabular-nums">${datePrefix}${fmt12(new Date(o.reqTs))}</strong></span>
+              <span>Sale: <strong class="text-slate-200 tabular-nums">${datePrefix}${fmt12(new Date(o.readyTs))}</strong></span>
             </div>
             ${!o.done ? `<button type="button" onclick="markDone('${o.id}')" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs">MARCAR MOTORIZADO PEDIDO</button>` : ''}
           </div>
@@ -469,39 +526,6 @@
 
       if (alarmNeeded) triggerHardAlarm();
       renderOcOrdersList();
-    }
-
-    function getCaracasDateOffsetStr(daysOffset = 0) {
-      const base = new Date(Date.now() + daysOffset * 86400000);
-      const parts = new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'America/Caracas',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit'
-      }).formatToParts(base);
-      const y = parts.find(p => p.type === 'year')?.value;
-      const m = parts.find(p => p.type === 'month')?.value;
-      const d = parts.find(p => p.type === 'day')?.value;
-      if (y && m && d) return `${y}-${m}-${d}`;
-      return `${base.getFullYear()}-${pad2(base.getMonth() + 1)}-${pad2(base.getDate())}`;
-    }
-
-    function getCaracasTodayStr() { return getCaracasDateOffsetStr(0); }
-
-    function formatCaracasDateTimeParts(rawDateStr) {
-      if (!rawDateStr) return null;
-      const d = new Date(rawDateStr);
-      if (isNaN(d.getTime())) return null;
-      const dateStr = new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'America/Caracas', year: 'numeric', month: '2-digit', day: '2-digit'
-      }).format(d);
-      const shortDate = new Intl.DateTimeFormat('es-VE', {
-        timeZone: 'America/Caracas', day: '2-digit', month: '2-digit'
-      }).format(d);
-      const time24 = new Intl.DateTimeFormat('en-GB', {
-        timeZone: 'America/Caracas', hour: '2-digit', minute: '2-digit', hour12: false
-      }).format(d);
-      return { dateObj: d, dateStr, shortDate, time12: fmt12(d), time24 };
     }
 
     function mapOcServiceType(typeStr) {
@@ -603,7 +627,7 @@
       };
     }
 
-function renderOcOrdersList() {
+    function renderOcOrdersList() {
       const wrap = document.getElementById('oc-orders-wrap');
       const onlyDelivery = document.getElementById('chk-only-delivery')?.checked ?? true;
       if (!wrap) return;
@@ -667,12 +691,18 @@ function renderOcOrdersList() {
         nameInput.value = displayName;
         nameInput.focus();
       }
+      const dateEl = document.getElementById('inp-date');
+      if (dateEl) {
+        dateEl.value = oc.isFutureScheduled && oc.schedParts?.dateStr
+          ? oc.schedParts.dateStr
+          : getCaracasTodayStr();
+      }
       if (oc.schedParts?.time24) {
         setMode('target');
         document.getElementById('inp-time').value = oc.schedParts.time24;
-        updatePreview();
       }
-      document.getElementById('status-msg').textContent = `Listo para agregar ${displayName} — verifica hora y toca AGREGAR PEDIDO`;
+      updatePreview();
+      document.getElementById('status-msg').textContent = `Listo para agregar ${displayName} — verifica fecha/hora y toca AGREGAR PEDIDO`;
     }
 
     async function syncOrdersFromOlaClick() {
@@ -737,6 +767,7 @@ function renderOcOrdersList() {
     document.getElementById('mode-target').addEventListener('click', () => setMode('target'));
     document.getElementById('btn-now').addEventListener('click', setNow);
     document.getElementById('btn-add').addEventListener('click', addOrder);
+    document.getElementById('inp-date').addEventListener('change', updatePreview);
     document.getElementById('inp-time').addEventListener('input', updatePreview);
     document.getElementById('inp-time').addEventListener('change', updatePreview);
     document.getElementById('inp-prep').addEventListener('input', updatePreview);
