@@ -603,31 +603,34 @@
       };
     }
 
-    function renderOcOrdersList() {
+function renderOcOrdersList() {
       const wrap = document.getElementById('oc-orders-wrap');
       const onlyDelivery = document.getElementById('chk-only-delivery')?.checked ?? true;
       if (!wrap) return;
 
       const hiddenUids = getHiddenOcUids();
-      const openOrders = availableOcOrders.filter(o => !o.closed && !hiddenUids.has(o.uid));
+      const dispatchedSourceIds = new Set(
+        state.orders.filter(o => o.sourceUid).map(o => o.sourceUid)
+      );
+
+      const openOrders = availableOcOrders.filter(
+        o => !o.closed && !hiddenUids.has(o.uid) && !dispatchedSourceIds.has(o.uid)
+      );
       const filtered = onlyDelivery
         ? openOrders.filter(o => String(o.type).toLowerCase() === 'delivery')
         : openOrders;
 
       if (!filtered.length) {
-        wrap.innerHTML = '<div class="col-span-full bg-slate-950/70 border border-dashed border-slate-800 rounded-xl p-3 text-center text-xs text-slate-400">No hay pedidos activos de OlaClick en este filtro.</div>';
+        wrap.innerHTML = '<div class="col-span-full bg-slate-950/70 border border-dashed border-slate-800 rounded-xl p-3 text-center text-xs text-slate-400">No hay pedidos pendientes por gestionar en OlaClick.</div>';
         return;
       }
 
-      const activeSourceIds = new Set(state.orders.filter(o => !o.done && o.sourceUid).map(o => o.sourceUid));
-
       wrap.innerHTML = filtered.map(oc => {
-        const alreadyInDispatch = activeSourceIds.has(oc.uid);
         const label = `${oc.customerName}${oc.area ? ' (' + oc.area + ')' : ''}`;
         const metaParts = [oc.id ? `#${oc.id}` : '', oc.totalLabel || ''].filter(Boolean).join(' · ');
 
         return `
-          <div class="bg-slate-950 border ${alreadyInDispatch ? 'border-emerald-700/60 opacity-75' : (oc.isFutureScheduled ? 'border-amber-500/40' : 'border-slate-800')} rounded-xl p-3 flex items-center justify-between gap-2">
+          <div class="bg-slate-950 border ${oc.isFutureScheduled ? 'border-amber-500/40' : 'border-slate-800'} rounded-xl p-3 flex items-center justify-between gap-2">
             <div class="min-w-0 space-y-0.5">
               <div class="flex items-center gap-1.5 text-[11px] font-bold flex-wrap">
                 <span class="text-sky-400 uppercase">${oc.type}</span>
@@ -637,9 +640,9 @@
               <div class="text-sm font-extrabold text-white truncate">${label}</div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" ${alreadyInDispatch ? 'disabled' : ''} onclick="importOcOrderToDispatch('${encodeURIComponent(oc.uid)}')"
-                class="px-3 py-2 rounded-xl text-xs font-black ${alreadyInDispatch ? 'bg-slate-800 text-emerald-400 cursor-default' : 'bg-rose-600 hover:bg-rose-500 text-white'}">
-                ${alreadyInDispatch ? 'EN LISTA' : 'PEDIR MOTORIZADO'}
+              <button type="button" onclick="importOcOrderToDispatch('${encodeURIComponent(oc.uid)}')"
+                class="px-3 py-2 rounded-xl text-xs font-black bg-rose-600 hover:bg-rose-500 text-white">
+                PEDIR MOTORIZADO
               </button>
               <button type="button" title="Ocultar este pedido" onclick="hideOcOrder('${encodeURIComponent(oc.uid)}')"
                 class="px-2 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300">
